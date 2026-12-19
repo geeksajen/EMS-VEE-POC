@@ -1,0 +1,119 @@
+export type MetricType = "kWh_import" | "kW_demand";
+export type VeeStatus = "RAW_VALID" | "ESTIMATED" | "EDITED" | "FAILED_UNRESOLVED";
+export type EditAction = "ACCEPT_RAW" | "ESTIMATE_LINEAR" | "ESTIMATE_LIKE_DAY" | "MANUAL_OVERRIDE";
+export type AuditAction = "ESTIMATE_AUTO" | "MANUAL_EDIT" | "MANUAL_ACCEPT";
+
+export interface Meter {
+  meter_id: string;
+  name: string;
+  site: string;
+  max_rated_kw: number;
+  is_main_meter: boolean;
+  parent_meter_id: string | null;
+  ct_ratio: number;
+}
+
+export interface Meta {
+  metric_types: { value: MetricType; unit: string }[];
+  reason_codes: { code: string; label: string }[];
+  system_reason_codes: { code: string; label: string }[];
+  quality_flags: { name: string; bit: number; label: string }[];
+  anomaly_flags: string[];
+  rules: Record<string, number>;
+}
+
+export interface TelemetryPoint {
+  time: string;
+  raw_value: number | null;
+  raw_register: number | null;
+  value: number | null;
+  vee_status: VeeStatus;
+  quality_code: number;
+  flags: string[];
+  version: number;
+}
+
+export interface TelemetrySeries {
+  meter: Meter;
+  metric_type: MetricType;
+  unit: string;
+  points: TelemetryPoint[];
+}
+
+export interface ExceptionEvent {
+  event_id: string;
+  meter_id: string;
+  meter_name: string;
+  metric_type: MetricType;
+  vee_status: VeeStatus;
+  start_time: string;
+  end_time: string;
+  point_count: number;
+  anomalies: string[];
+  methods: string[];
+}
+
+export interface Kpi {
+  total_points: number;
+  raw_received_pct: number;
+  completeness_pct: number;
+  estimated_pct: number;
+  edited_pct: number;
+  unresolved_points: number;
+  unresolved_events: number;
+  estimated_points: number;
+  edited_points: number;
+  by_status: Record<VeeStatus, number>;
+}
+
+export interface AuditRecord {
+  audit_id: number;
+  meter_id: string;
+  metric_type: MetricType;
+  target_time: string;
+  version: number;
+  action_type: AuditAction;
+  old_value: number | null;
+  new_value: number | null;
+  old_status: VeeStatus;
+  new_status: VeeStatus;
+  reason_code: string;
+  comment: string;
+  actor_id: string;
+  batch_id: string | null;
+  created_at: string;
+}
+
+export interface EditRequest {
+  meter_id: string;
+  metric_type: MetricType;
+  start_time: string;
+  end_time: string;
+  action: EditAction;
+  reason_code: string;
+  comment: string;
+  actor_id: string;
+  value?: number;
+  scale_factor?: number;
+  scale_base?: "RAW" | "CURRENT";
+}
+
+export interface EditResult {
+  batch_id: string;
+  action: EditAction;
+  selected: number;
+  updated: number;
+  skipped: { time: string; reason: string }[];
+}
+
+/** Inclusive selection on the 15-min grid (ISO strings straight from the API). */
+export interface Selection {
+  start: string;
+  end: string;
+}
+
+export interface FocusRequest {
+  start: number; // epoch ms
+  end: number;
+  key: number; // bump to re-apply the same window
+}

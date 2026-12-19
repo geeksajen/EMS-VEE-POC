@@ -1,0 +1,102 @@
+"""Editing: human actions on a single point or a time range.
+
+Every action requires reason_code + comment (enforced in schemas.EditRequest)
+and is written through ledger.apply_change, i.e. one audit row per point.
+"""
+from __future__ import annotations
+
+import uuid
+
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from ..models import Meter, utcnow
+from ..quality import ANOMALY_MASK, AuditAction, EditAction, Quality, VeeStatus
+from ..schemas import EditRequest, EditResult, SkippedPoint
+from .estimation import estimate_quality, like_day_value, linear_values
+from .ledger import apply_change
+from .series import derive_raw_series, load_effective
+
+
+def apply_edit(db: Session, req: EditRequest) -> EditResult:
+    if db.get(Meter, req.meter_id) is None:
+        raise HTTPException(404, f"meter {req.meter_id} not found")
+    metric = req.metric_type.value
+    rows = load_effective(db, req.meter_id, metric)
+    idx = [k for k, r in enumerate(rows) if req.start_time <= r.time <= req.end_time]
+    if not idx:
+        raise HTTPException(422, "no telemetry_effective points in the selected range")
+    i0, i1 = idx[0], idx[-1]
+
+    now = utcnow()
+    batch = str(uuid.uuid4())
+    actor = req.actor_id.strip()
+    skipped: list[SkippedPoint] = []
+    updated = 0
+
+    def write(k: int, value: float, status: VeeStatus, code: int, action: AuditAction, comment: str) -> None:
+        nonlocal updated
+        audit = apply_change(
+            db, rows[k], new_value=value, new_status=status, quality_code=code, action=action,
+            reason_code=req.reason_code, comment=comment, actor_id=actor, batch_id=batch, now=now,
+        )
+        if audit is None:
+            skipped.append(SkippedPoint(time=rows[k].time, reason="no change"))
+        else:
+            updated += 1
+
+    if req.action in (EditAction.ACCEPT_RAW, EditAction.MANUAL_OVERRIDE):
+        raw = {p.time: p.value for p in derive_raw_series(db, req.meter_id, metric)}
+
+    if req.action == EditAction.ACCEPT_RAW:
+        for k in idx:
+            rv = raw.get(rows[k].time)
+            if rv is None:
+                skipped.append(SkippedPoint(time=rows[k].time, reason="no raw reading to accept"))
+                continue
+            code = (rows[k].quality_code & ANOMALY_MASK) | Quality.MANUAL_ACCEPT
+            write(k, rv, VeeStatus.RAW_VALID, code, AuditAction.MANUAL_ACCEPT,
+                  f"[核准原始值] {req.comment}")
+
+    elif req.action == EditAction.ESTIMATE_LINEAR:
+        lin = linear_values(rows, i0, i1)
+        if lin is None:
+            raise HTTPException(422, "linear interpolation needs a usable point on both sides of the range")
+        values, note = lin
+        for k in idx:
+            write(k, values[k], VeeStatus.ESTIMATED,
+                  estimate_quality(rows[k].quality_code, Quality.EST_LINEAR),
+                  AuditAction.MANUAL_EDIT, f"[線性內插] {req.comment}（{note}）")
+
+    elif req.action == EditAction.ESTIMATE_LIKE_DAY:
+        by_time = {r.time: r for r in rows}
+        for k in idx:
+            ld = like_day_value(by_time, rows[k].time)
+            if ld is None:
+                skipped.append(SkippedPoint(time=rows[k].time, reason="no like-day reference available"))
+                continue
+            write(k, ld.value, VeeStatus.ESTIMATED,
+                  estimate_quality(rows[k].quality_code, Quality.EST_LIKE_DAY),
+                  AuditAction.MANUAL_EDIT,
+                  f"[同類日平均] {req.comment}（參考日 {', '.join(ld.dates)}）")
+
+    elif req.action == EditAction.MANUAL_OVERRIDE:
+        for k in idx:
+            row = rows[k]
+            if req.value is not None:
+                new, tag, extra = req.value, "[手動覆寫]", Quality.MANUAL_OVERRIDE
+            else:
+                base = raw.get(row.time) if req.scale_base == "RAW" else row.value
+                if base is None:
+                    skipped.append(SkippedPoint(
+                        time=row.time,
+                        reason=f"no {'raw' if req.scale_base == 'RAW' else 'current'} value to scale"))
+                    continue
+                new = base * req.scale_factor
+                tag = f"[係數 x{req.scale_factor:g} on {req.scale_base}]"
+                extra = Quality.MANUAL_OVERRIDE | Quality.MANUAL_SCALED
+            code = (row.quality_code & ANOMALY_MASK) | extra
+            write(k, new, VeeStatus.EDITED, code, AuditAction.MANUAL_EDIT, f"{tag} {req.comment}")
+
+    db.flush()
+    return EditResult(batch_id=batch, action=req.action.value, selected=len(idx), updated=updated, skipped=skipped)

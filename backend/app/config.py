@@ -1,0 +1,38 @@
+"""Central configuration for the EMS VEE POC.
+
+All tunables of the VEE engine live here so they can be reasoned about (and
+later moved to a per-meter rule table) in one place.
+"""
+from __future__ import annotations
+
+import os
+from datetime import timedelta
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "data"
+DATA_DIR.mkdir(exist_ok=True)
+
+DATABASE_URL = os.getenv("EMS_DATABASE_URL", f"sqlite:///{(DATA_DIR / 'ems_vee.db').as_posix()}")
+
+# ---- Time grid --------------------------------------------------------------
+INTERVAL = timedelta(minutes=15)
+INTERVALS_PER_DAY = 96
+SEED_DAYS = 7
+# The site runs on local time (Asia/Taipei, fixed +08:00) – load shapes and
+# weekday/weekend classification use local time; storage is always UTC.
+SITE_UTC_OFFSET = timedelta(hours=8)
+
+# ---- Validation rules -------------------------------------------------------
+FLATLINE_MIN_INTERVALS = 8          # >= 2h of bit-identical non-zero values => frozen
+SPIKE_RATIO = 2.5                   # post-outage kW > ratio x median of last valid readings => spike
+SPIKE_LOOKBACK_INTERVALS = 8        # how many valid readings before the gap form the reference
+KWH_RANGE_TOLERANCE = 1.05          # interval kWh may not exceed rated_kW * 0.25h * tol
+# Note: for cumulative registers the first delta after a gap always spans
+# several intervals, so it is flagged SPIKE unconditionally.
+
+# ---- Estimation rules -------------------------------------------------------
+MAX_LINEAR_INTERVALS = 4            # runs <= 1h => linear interpolation, longer => like-day
+LIKE_DAY_MAX_DAYS = 5               # average at most N reference days
+
+SYSTEM_ACTOR = "system:vee-engine"

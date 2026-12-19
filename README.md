@@ -1,0 +1,147 @@
+# EMS VEE POC — ETL / Validation · Estimation · Editing
+
+能源管理系統（EMS）15 分鐘電錶資料的 VEE 引擎與人工覆核後台，本機一鍵啟動。
+
+```
+ems-vee-poc/
+├── backend/                      FastAPI + SQLAlchemy + SQLite
+│   ├── requirements.txt
+│   ├── seed_data.py              Mock 資料產生器（3 顆電錶 × 7 天 × 15 分鐘 + 埋入異常）
+│   ├── schema_postgres.sql       同一套 Schema 的 PostgreSQL / TimescaleDB 版本（參考）
+│   ├── app/
+│   │   ├── main.py               FastAPI 入口（首次啟動自動 seed + 驗證）
+│   │   ├── api.py                REST API
+│   │   ├── models.py             資料表 + 不可變 trigger
+│   │   ├── quality.py            quality_code bitmask、狀態、reason codes
+│   │   ├── config.py             VEE 規則參數
+│   │   └── vee/
+│   │       ├── series.py         時間網格、kWh 累積值 → 區間電量
+│   │       ├── validation.py     V：缺值 / 負差分 / 尖峰 / 凍結 / 超額定
+│   │       ├── estimation.py     E：線性內插、同類日平均
+│   │       ├── editing.py        E：核准原始值、重新推估、手動覆寫 / 係數
+│   │       ├── ledger.py         唯一寫入 golden record 的路徑（版本 +1、寫稽核）
+│   │       └── reporting.py      KPI、異常佇列
+│   ├── tests/test_vee.py         端到端測試
+│   └── data/ems_vee.db           SQLite 檔（自動產生）
+└── frontend/                     React + TypeScript + Vite + Tailwind v4 + ECharts
+    └── src/
+        ├── App.tsx
+        └── components/           KpiBar, ExceptionQueue, TimeSeriesChart, EditToolbar, EditDialog, AuditDrawer
+```
+
+## 本機啟動
+
+需求：Python 3.10+、Node.js 18+。開兩個終端機：
+
+**Terminal 1 — Backend（PowerShell）**
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+首次啟動若資料庫是空的，會自動產生 Mock 資料並執行驗證。API 文件：http://127.0.0.1:8000/docs
+
+**Terminal 2 — Frontend**
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+打開 http://localhost:5173
+
+### 其他指令
+```powershell
+# (backend/) 重新產生資料 + 驗證（加 --estimate 一併自動推估）
+python seed_data.py
+python seed_data.py --estimate
+
+# (backend/) 測試
+python -m unittest discover -s tests -v
+```
+
+## 建議試用流程
+1. 開啟後頂部 KPI 顯示 **7 件待處理異常**、完整率 98.71%。
+2. 左側佇列點「凍結值」事件 → 圖表聚焦前後 24 小時並自動選取該區間 → 底部按「套用同類日平均」→ 填寫 reason / 備註送出。
+3. 點 HVAC「超過額定」事件 → 「核准原始值」，reason 選 `INRUSH_EVENT`（真實湧流），狀態回到 `RAW_VALID`。
+4. 開「框選」在圖上拖曳任意區間 →「手動修改數值」→ 乘上係數 0.8（CT 倍率修正）。
+5. 按「執行自動推估」處理其餘事件 → 佇列轉為橘色「推估」事件。
+6. 「查看歷史」打開稽核時間軸，每次操作一張卡片，可展開逐點明細、跳回圖上。
+
+## 設計重點
+
+### 資料表
+| 表 | 性質 | 說明 |
+|---|---|---|
+| `telemetry_raw` | **唯寫不可變** | 原樣保存收到的讀值（kWh 為累積電度暫存器）。SQLite `BEFORE UPDATE/DELETE` trigger 擋下任何修改；重送資料以新的 `ingested_at` 追加，最新一筆生效。 |
+| `telemetry_effective` | Golden Record | 每個 (電錶, 指標, 15 分鐘) 恰好一列，**包含沒收到資料的區間**。`FAILED_UNRESOLVED` 時 `value = NULL`，可疑值絕不冒充可用資料。每次變更 `version + 1`。 |
+| `telemetry_audit_log` | **唯寫不可變** | 每一次對 effective 的變更寫一列（舊值/新值/舊狀態/新狀態/reason/comment/actor/version），同一次操作共用 `batch_id`。 |
+| `meters` | 主檔 | `max_rated_kw`、`is_main_meter`、`parent_meter_id`、`ct_ratio`。 |
+
+所有時間以 UTC 儲存；負載曲線與平日/假日判斷用站點當地時間（+08:00）。主鍵以 `time` 為首、便於轉成 TimescaleDB hypertable——見 [backend/schema_postgres.sql](backend/schema_postgres.sql)。
+
+### kWh 的處理（ETL 正規化）
+電錶回報的是**累積電度**；ETL 在 effective 表中存的是**區間電量**（kWh / 15 min = 本次讀值 − 上一筆讀值），因為推估與計費都需要區間量。原始累積值仍完整保留在 raw 表，圖表 tooltip 會同時顯示。這也讓斷線恢復的「脈衝尖峰」自然出現：恢復後第一筆差分包含整段斷線期間累積的電量。
+
+### quality_code（bitmask）
+| bit | 名稱 | | bit | 名稱 |
+|---|---|---|---|---|
+| 0x0001 | MISSING | | 0x0100 | EST_LINEAR |
+| 0x0002 | NEGATIVE_DELTA | | 0x0200 | EST_LIKE_DAY |
+| 0x0004 | SPIKE | | 0x0400 | MANUAL_OVERRIDE |
+| 0x0008 | FLATLINE | | 0x0800 | MANUAL_ACCEPT |
+| 0x0010 | OUT_OF_RANGE | | 0x1000 | MANUAL_SCALED |
+
+低位元組＝「為什麼可疑」（推估/編輯後仍保留），高位元組＝「做了什麼處理」。
+
+### VEE 規則（[backend/app/config.py](backend/app/config.py)）
+| 規則 | 條件 |
+|---|---|
+| MISSING | 預期區間沒有讀值 |
+| NEGATIVE_DELTA | kWh 區間差分 < 0（換表 / 歸零） |
+| OUT_OF_RANGE | kW > `max_rated_kw` 或 < 0；kWh 區間量 > 額定 × 0.25h × 1.05 |
+| FLATLINE | 連續 ≥ 8 筆（2h）完全相同的非零 kW |
+| SPIKE | 斷線後第一筆：kW > 2.5 × 斷線前 8 筆中位數；kWh 一律標記（差分跨越多個區間） |
+| 推估方式 | 連續 ≤ 4 筆（1h）且前後有可用值 → 線性內插；否則 → 同類日（平日/假日）同時段平均，最多 5 天，只取 RAW_VALID/EDITED 當參考（不拿推估值推估） |
+
+驗證是**增量且冪等**的：只為還沒有 effective 列的區間建立資料，重跑不會覆蓋人工編輯。
+
+### 埋入的異常（seed_data.py）
+| 電錶 | 指標 | 異常 | 長度 |
+|---|---|---|---|
+| MTR-HVAC-02 | kWh | 換表，累積值歸零（負差分） | 1 |
+| MTR-MAIN-01 | kW + kWh | 通訊中斷 2h + 恢復尖峰（kW × 4） | 9 |
+| MTR-LIGHT-03 | kW | 凍結值 6h（非零） | 24 |
+| MTR-HVAC-02 | kW | 超過額定 250 kW | 4 |
+| MTR-LIGHT-03 | kW + kWh | 短暫斷線 30 分（線性內插案例） | 2 / 3 |
+
+## API 一覽
+| Method | Path | 說明 |
+|---|---|---|
+| GET | `/api/meters` | 電錶清單 |
+| GET | `/api/meta` | 狀態、reason codes、quality flags、規則參數 |
+| GET | `/api/kpi?meter_id=` | 完整率 / 推估佔比 / 未解決數 |
+| GET | `/api/exceptions?meter_id=&metric_type=&anomaly=&status=` | 異常事件（連續區間合併） |
+| GET | `/api/telemetry?meter_id=&metric_type=` | raw + effective 對照序列 |
+| GET | `/api/audit?meter_id=&metric_type=&start=&end=` | 稽核紀錄 |
+| POST | `/api/vee/validate` | 執行驗證（增量） |
+| POST | `/api/vee/estimate` | 自動推估所有未解決區間 |
+| POST | `/api/edits` | 人工編輯（`ACCEPT_RAW` / `ESTIMATE_LINEAR` / `ESTIMATE_LIKE_DAY` / `MANUAL_OVERRIDE`），`reason_code` + `comment` 必填 |
+| POST | `/api/admin/reset?auto_estimate=false` | 清空並重新產生 Mock 資料 + 驗證 |
+
+`POST /api/edits` 範例：
+```json
+{
+  "meter_id": "MTR-HVAC-02", "metric_type": "kW_demand",
+  "start_time": "2026-12-16T06:00:00Z", "end_time": "2026-12-16T06:45:00Z",
+  "action": "MANUAL_OVERRIDE", "scale_factor": 0.8, "scale_base": "RAW",
+  "reason_code": "CT_RATIO_ERROR", "comment": "CT 倍率設定錯誤，依現場確認修正", "actor_id": "alice"
+}
+```
+
+## POC 的已知簡化
+- 沒有登入機制：`actor_id` 由前端輸入（存在 localStorage）。
+- 推估斷線區間不做「能量守恆」分攤（恢復後的累積電量並未按比例回填到缺值區間）。
+- 驗證只處理新區間；若要對已存在區間套用新規則，需先 reset。
+- 同類日只用資料內 7 天，無假日行事曆。
