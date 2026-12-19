@@ -1,0 +1,79 @@
+{
+  // Ctrl+Shift+B -> "Start All" (runs both servers in terminals, no debugger).
+  // The "Setup:" tasks only do work the first time (missing .venv / node_modules).
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Setup: backend venv",
+      "type": "shell",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "windows": {
+        "command": "if (-not (Test-Path .venv)) { python -m venv .venv; .\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt } else { Write-Host 'backend venv ready' }",
+        "options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] } }
+      },
+      "linux": { "command": "[ -d .venv ] || (python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)" },
+      "osx": { "command": "[ -d .venv ] || (python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)" },
+      "presentation": { "reveal": "silent", "panel": "shared", "showReuseMessage": false },
+      "problemMatcher": []
+    },
+    {
+      "label": "Setup: frontend deps",
+      "type": "shell",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "windows": {
+        "command": "if (-not (Test-Path node_modules)) { npm install } else { Write-Host 'node_modules ready' }",
+        "options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] } }
+      },
+      "linux": { "command": "[ -d node_modules ] || npm install" },
+      "osx": { "command": "[ -d node_modules ] || npm install" },
+      "presentation": { "reveal": "silent", "panel": "shared", "showReuseMessage": false },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend",
+      "type": "shell",
+      "dependsOn": "Setup: backend venv",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "command": ".venv/bin/python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
+      "windows": {
+        "command": ".\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000"
+      },
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "servers" },
+      "problemMatcher": {
+        "owner": "uvicorn",
+        "pattern": { "regexp": "^__never_matches__$" },
+        "background": { "activesBegin": "Will watch for changes|Started reloader", "endsPattern": "Application startup complete" }
+      }
+    },
+    {
+      "label": "Frontend",
+      "type": "shell",
+      "dependsOn": "Setup: frontend deps",
+      "options": { "cwd": "${workspaceFolder}/frontend" },
+      "command": "npm run dev",
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "servers" },
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": { "regexp": "^__never_matches__$" },
+        "background": { "activesBegin": "VITE", "endsPattern": "ready in" }
+      }
+    },
+    {
+      "label": "Start All",
+      "dependsOn": ["Backend", "Frontend"],
+      "dependsOrder": "parallel",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Reset mock data",
+      "type": "shell",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "command": ".venv/bin/python seed_data.py",
+      "windows": { "command": ".\\.venv\\Scripts\\python.exe seed_data.py" },
+      "problemMatcher": []
+    }
+  ]
+}
