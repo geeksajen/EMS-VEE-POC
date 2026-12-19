@@ -166,22 +166,19 @@ flowchart LR
 
 ## 如何發布到 GitHub Wiki
 
-GitHub Wiki 本身是一個獨立的 Git repository（`<repo>.wiki.git`）。第一次使用前，需先在 GitHub 網頁的 **Wiki** 分頁建立任一頁面以初始化。
+GitHub Wiki 本身是一個獨立的 Git repository（`<repo>.wiki.git`）。第一次使用前，需先在 repo 的 **Settings → General → Features** 勾選 **Wikis**，並在 **Wiki** 分頁建立任一頁面以初始化。
+
+本資料夾的頁面之間使用**相對 `.md` 連結**，在 VS Code 預覽與 GitHub repo 瀏覽時都能直接跳轉。但 **GitHub Wiki 會把 `.md` 結尾的連結導向原始 Markdown 檔（raw.githubusercontent.com），而不是渲染後的頁面**（2026-12-19 實測），所以同步到 Wiki 時，必須把 Wiki 那份的內部連結改成不帶副檔名：
 
 ```bash
 git clone git@github.com:geeksajen/EMS-VEE-POC.wiki.git
 cp wiki/*.md EMS-VEE-POC.wiki/
 cd EMS-VEE-POC.wiki
+sed -i -E 's/\]\(((Home|0[1-5]-[A-Za-z-]+))\.md(#[^)]*)?\)/](\1\3)/g' *.md   # 內部連結去掉 .md
 git add . && git commit -m "Sync wiki from main repo" && git push
 ```
 
-- 頁面之間使用**相對 `.md` 連結**（例如 `[02](02-VEE-Workflow-and-Architecture.md)`），在 VS Code 預覽與 GitHub repo 瀏覽時都能直接跳轉。
-- 原始碼連結使用指向 `main` 分支的完整 GitHub URL，因此在 Wiki 中也能正常開啟。
-- 若你的 Wiki 無法解析 `.md` 結尾的連結，可在複製後執行以下指令，把 Wiki 那份的內部連結改成不帶副檔名：
-
-```bash
-sed -i -E 's/\]\(((Home|0[1-5]-[A-Za-z-]+))\.md(#[^)]*)?\)/](\1\3)/g' EMS-VEE-POC.wiki/*.md
-```
+原始碼連結使用指向 `main` 分支的完整 GitHub URL，不受上述轉換影響，在 Wiki 中也能直接開啟。
 
 ---
 
