@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEElab 官方網站</title>
+<meta name="claude:search" content="A one-page company website for an energy meter data quality service offering validation, estimation and editing (VEE) of EMS data. Visitors read about common meter data problems, three services, the engagement process and principles, then contact the company. Bold white, black and vermilion layout with a load-curve illustration; switch between Traditional Chinese, Simplified Chinese and English. Landing page, corporate site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;700;900&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#0b0b0b,#f4efec);--mute:light-dark(#55504c,#b3a8a2);--soft:light-dark(#f4f1ee,#1c1512);--line:light-dark(#e3ddd8,#33282300);--acc:#ff4a1c;--acc-ink:#ffffff;--raw:light-dark(#0b0b0b,#f4efec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Instrument Sans","Noto Sans TC","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+:lang(zh-Hans) body,html:lang(zh-Hans) body{font-family:"Instrument Sans","Noto Sans SC","Noto Sans TC",system-ui,sans-serif}
+h1,h2,h3{margin:0;line-height:1.08;font-weight:900}
+h1,h2{font-family:"Sofia Sans Condensed","Noto Sans TC","Noto Sans SC",system-ui,sans-serif;font-weight:800}
+html:lang(zh-Hans) h1,html:lang(zh-Hans) h2{font-family:"Sofia Sans Condensed","Noto Sans SC","Noto Sans TC",system-ui,sans-serif}
+h1{font-size:clamp(36px,5.4vw,60px)}
+h2{font-size:clamp(30px,3.8vw,46px);max-width:22ch}
+h3{font-size:20px;font-weight:700}
+p{margin:0}
+a{color:inherit}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:17px;color:var(--mute);max-width:62ch;margin-top:14px}
+button,.btn{font:inherit;font-weight:600;font-size:16px;border-radius:999px;padding:12px 22px;min-height:44px;border:2px solid var(--ink);background:none;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+
+/* nav */
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font:800 24px "Sofia Sans Condensed",sans-serif;text-decoration:none;letter-spacing:.01em}
+.logo svg{width:30px;height:30px}
+nav.links{display:flex;gap:22px;margin-left:auto;font-weight:600;font-size:15px}
+nav.links a{text-decoration:none}
+nav.links a:hover{color:var(--acc)}
+.lang{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.lang button{border:0;border-radius:0;padding:8px 12px;min-height:40px;font-size:14px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:820px){nav.links{display:none}.lang{margin-left:auto}}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:clamp(20px,4vw,56px);padding-bottom:0}
+.hero .copy{padding-bottom:clamp(40px,6vw,88px)}
+.hero .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.art{align-self:stretch;position:relative;margin-right:calc(-1*max(5vw,16px));min-height:360px}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.art text{font:600 14px "Instrument Sans","Noto Sans TC","Noto Sans SC",sans-serif;fill:var(--ink)}
+.art text.on{fill:var(--acc-ink)}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.art{margin-left:calc(-1*max(5vw,16px));min-height:300px;height:56vw;max-height:420px}.hero .copy{padding-bottom:0}}
+
+/* problems */
+.soft{background:var(--soft)}
+.grid{display:grid;gap:clamp(16px,2vw,28px);margin-top:36px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.prob{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:start}
+.prob svg{width:88px;height:56px;background:var(--bg);border-radius:10px}
+.prob h3{margin-bottom:4px}
+.prob p,.svc p,.step p,.pr p{color:var(--mute)}
+
+/* services */
+.svc{border-top:4px solid var(--ink);padding-top:20px;display:flex;flex-direction:column;gap:10px}
+.svc.hl{border-top-color:var(--acc)}
+.svc ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-weight:600}
+.svc li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--acc);margin-right:10px;vertical-align:2px}
+.tag{font-size:14px;font-weight:600;color:var(--acc)}
+
+/* process */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0;margin-top:40px;counter-reset:s}
+.step{padding:0 20px 0 0;position:relative}
+.step .bar{height:10px;background:var(--ink);margin-bottom:22px;position:relative}
+.step:last-child .bar{background:var(--acc)}
+.step .bar::after{content:"";position:absolute;right:-1px;top:-7px;border-left:14px solid var(--bg);border-top:12px solid transparent;border-bottom:12px solid transparent}
+.step:last-child .bar::after{display:none}
+.step h3{margin-bottom:6px}
+@media(max-width:700px){.step{padding:0 0 28px}}
+
+/* principles + enb */
+.dark{background:var(--ink);color:var(--bg)}
+.dark .lead,.dark .pr p{color:color-mix(in srgb,var(--bg) 72%,var(--ink))}
+.pr h3{font-size:22px;margin-bottom:6px}
+.pr h3::before{content:"";display:block;width:36px;height:36px;border-radius:50%;background:var(--acc);margin-bottom:14px}
+.enb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+@media(max-width:860px){.enb{grid-template-columns:minmax(0,1fr)}}
+.meter{display:flex;flex-direction:column;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.track{height:26px;background:var(--soft);border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--ink)}
+.fill.est{background:var(--acc)}
+.fill.no{background:repeating-linear-gradient(135deg,var(--mute) 0 6px,transparent 6px 12px)}
+.note{font-size:13px;color:var(--mute)}
+
+/* contact */
+.cta{background:var(--acc);color:var(--acc-ink)}
+.cta h2{max-width:none}
+.cta .lead{color:var(--acc-ink);opacity:.92}
+.cta .mail{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:28px;font:800 clamp(24px,3vw,34px) "Sofia Sans Condensed",sans-serif}
+.cta button{border-color:var(--acc-ink);color:var(--acc-ink)}
+footer{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="VEElab">
+      <svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff4a1c"/><path d="M5 19 L10 19 L13 9 L17 22 L20 14 L25 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      VEElab
+    </a>
+    <nav class="links" aria-label="main">
+      <a href="#problems" data-t="nav1">常見問題</a>
+      <a href="#services" data-t="nav2">服務</a>
+      <a href="#process" data-t="nav3">運作方式</a>
+      <a href="#principles" data-t="nav4">原則</a>
+      <a href="#contact" data-t="nav5">聯絡我們</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" id="l-tw" data-l="tw" aria-pressed="true">繁</button>
+      <button type="button" id="l-cn" data-l="cn" aria-pressed="false">简</button>
+      <button type="button" id="l-en" data-l="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<section class="band">
+  <div class="wrap hero">
+    <div class="copy">
+      <h1 data-t="h1">讓每一度電的數據，都經得起查核</h1>
+      <p class="lead" data-t="hp">我們為能源管理系統（EMS）提供電錶資料的驗證、推估與編輯（VEE）服務：找出斷線、換表、凍結值與倍率錯誤，以可追溯的方式補值，讓能源基線與績效指標建立在可信的資料上。</p>
+      <div class="acts">
+        <a class="btn main" href="#contact" data-t="cta1">預約資料體檢</a>
+        <a class="btn" href="#process" data-t="cta2">看看怎麼運作</a>
+      </div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <svg id="curve" viewBox="0 0 800 520" preserveAspectRatio="xMidYMax slice">
+        <path id="area" fill="#ff4a1c"/>
+        <path id="est" fill="none" stroke="var(--bg)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9"/>
+        <path id="raw" fill="none" stroke="var(--raw)" stroke-width="3" stroke-dasharray="8 6" stroke-linejoin="round"/>
+        <line id="spl" stroke="var(--raw)" stroke-width="2"/>
+        <circle id="spk" r="8" fill="var(--raw)"/>
+        <text id="t-raw" data-t="a1">原始讀值</text>
+        <text id="t-gap" data-t="a2">斷線 6 小時</text>
+        <text id="t-spk" data-t="a3">恢復尖峰</text>
+        <text id="t-est" class="on" data-t="a4">依同類日形狀補值</text>
+        <text id="t-clean" class="on" data-t="a5">清洗後的生效值</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="band soft" id="problems">
+  <div class="wrap">
+    <h2 data-t="ph">能源數據最常見的六種病灶</h2>
+    <p class="lead" data-t="pp">多數系統不會報錯，數字只是悄悄地錯了。</p>
+    <div class="grid g3" id="probs"></div>
+  </div>
+</section>
+
+<section class="band" id="services">
+  <div class="wrap">
+    <h2 data-t="sh">三種服務，從診斷到上線</h2>
+    <div class="grid g3" id="svcs"></div>
+  </div>
+</section>
+
+<section class="band soft" id="process">
+  <div class="wrap">
+    <h2 data-t="rh">從第一份 CSV 開始</h2>
+    <p class="lead" data-t="rp">不需要先導入任何系統，也不需要正式環境的權限。</p>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section class="band dark" id="principles">
+  <div class="wrap">
+    <h2 data-t="xh">我們堅持的四件事</h2>
+    <div class="grid g3" id="prs" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap enb">
+    <div>
+      <h2 data-t="eh">為 ISO 50001 能源績效而設計</h2>
+      <p class="lead" data-t="ep">推估值不該替基線「美化」成績。推估比例過高的日子不納入能源基線（EnB）訓練，每期能源績效指標（EnPI）都標示推估電量佔比與可信度。</p>
+    </div>
+    <div class="meter">
+      <div class="row"><span data-t="m1">實測電量</span><div class="track"><div class="fill" style="width:92%"></div></div></div>
+      <div class="row"><span data-t="m2">推估電量（已核定）</span><div class="track"><div class="fill est" style="width:6%"></div></div></div>
+      <div class="row"><span data-t="m3">資料缺口（不補）</span><div class="track"><div class="fill no" style="width:2%"></div></div></div>
+      <p class="note" data-t="mn">示意：單一報告期的電量組成。推估佔比 ≤ 5% 正常報告，5–15% 加註，超過 15% 不作績效判定。</p>
+    </div>
+  </div>
+</section>
+
+<section class="band cta" id="contact">
+  <div class="wrap">
+    <h2 data-t="ch">先從一次資料體檢開始</h2>
+    <p class="lead" data-t="cp">寄一段 15 分鐘讀值的匯出檔，或先聊聊你們的系統。我們會回覆建議的體檢範圍與所需資料。</p>
+    <div class="mail">
+      <span id="mail">hello@veelab.example</span>
+      <button type="button" id="copy" data-t="cc">複製信箱</button>
+    </div>
+    <p class="note" style="color:inherit;opacity:.85;margin-top:16px" data-t="cn">公司名稱與聯絡信箱為暫定的示範內容。</p>
+  </div>
+</section>
+</main>
+
+<footer class="band" style="padding-block:28px">
+  <span data-t="f1">© 2026 VEElab　能源數據的驗證、推估與編輯</span>
+  <span data-t="f2">原始資料不可變 · 每次變更可追溯</span>
+</footer>
+
+<script>
+{
+const T = {
+tw: {
+  title:"VEElab｜能源數據驗證與清洗服務",
+  nav1:"常見問題",nav2:"服務",nav3:"運作方式",nav4:"原則",nav5:"聯絡我們",
+  h1:"讓每一度電的數據，都經得起查核",
+  hp:"我們為能源管理系統（EMS）提供電錶資料的驗證、推估與編輯（VEE）服務：找出斷線、換表、凍結值與倍率錯誤，以可追溯的方式補值，讓能源基線與績效指標建立在可信的資料上。",
+  cta1:"預約資料體檢",cta2:"看看怎麼運作",
+  a1:"原始讀值",a2:"斷線 6 小時",a3:"恢復尖峰",a4:"依同類日形狀補值",a5:"清洗後的生效值",
+  ph:"能源數據最常見的六種病灶",pp:"多數系統不會報錯，數字只是悄悄地錯了。",
+  sh:"三種服務，從診斷到上線",
+  rh:"從第一份 CSV 開始",rp:"不需要先導入任何系統，也不需要正式環境的權限。",
+  xh:"我們堅持的四件事",
+  eh:"為 ISO 50001 能源績效而設計",
+  ep:"推估值不該替基線「美化」成績。推估比例過高的日子不納入能源基線（EnB）訓練，每期能源績效指標（EnPI）都標示推估電量佔比與可信度。",
+  m1:"實測電量",m2:"推估電量（已核定）",m3:"資料缺口（不補）",
+  mn:"示意：單一報告期的電量組成。推估佔比 ≤ 5% 正常報告，5–15% 加註，超過 15% 不作績效判定。",
+  ch:"先從一次資料體檢開始",
+  cp:"寄一段 15 分鐘讀值的匯出檔，或先聊聊你們的系統。我們會回覆建議的體檢範圍與所需資料。",
+  cc:"複製信箱",cc2:"已複製",cc3:"請手動複製",
+  cn:"公司名稱與聯絡信箱為暫定的示範內容。",
+  f1:"© 2026 VEElab　能源數據的驗證、推估與編輯",f2:"原始資料不可變 · 每次變更可追溯",
+  probs:[
+    ["gap","通訊斷線","缺值數小時到數天，恢復後第一筆累積了整段期間的電量。"],
+    ["drop","換表與溢位","累積讀數突然歸零，區間用電變成巨大的負值。"],
+    ["flat","凍結值","通訊模組當機，持續送出同一個舊值。"],
+    ["step","CT 倍率錯誤","設定改錯之後，用電量整段變成固定倍數。"],
+    ["spike","單位錯誤","韌體更新後 kWh 改送 Wh，數值放大一千倍。"],
+    ["dup","重複與時間偏移","重送、時鐘漂移、時區錯誤，讓同一刻出現兩個值。"]],
+  svcs:[
+    ["一次性診斷","資料體檢","用你們系統的唯讀匯出檔逐顆電錶評分，產出每日異常熱力圖、總分錶平衡檢查，以及附可能原因的異常清單。",["電錶健康評等","異常事件與成因","匯入品質報告"]],
+    ["規格顧問","VEE 規格與門檻","依資料用途（計費、EnB、EnPI）訂定驗證規則、推估分級與審核門檻，並用體檢結果校準。",["驗證規則與品質碼","推估方法分級","審核與月結流程"]],
+    ["平台導入","VEE 引擎與覆核後台","原始資料不可變、生效資料分層、每次變更寫入稽核軌跡；自動推估搭配人工覆核介面。",["自動驗證與推估","人工覆核介面","完整稽核軌跡"]]],
+  steps:[
+    ["唯讀匯出","你們匯出一段 15 分鐘讀值與電錶主檔。"],
+    ["體檢報告","量化問題：哪幾顆錶、哪幾天、什麼原因、影響多大。"],
+    ["規格校準","用真實資料決定門檻，估算每月需要人工審核的案件量。"],
+    ["導入與維運","自動處理大多數異常，只把真正需要判斷的交給人。"]],
+  prs:[
+    ["原始資料永不修改","收到什麼就保存什麼，清洗結果另存一層。"],
+    ["每次變更都可追溯","誰、何時、從什麼值改成什麼值、為什麼。"],
+    ["推估不等於核定","推估值在核定前不進入計費與對外報告。"],
+    ["總量優先於形狀","能從累積讀數確定的總用電量，清洗後不會改變。"]]
+},
+cn: {
+  title:"VEElab｜能源数据验证与清洗服务",
+  nav1:"常见问题",nav2:"服务",nav3:"运作方式",nav4:"原则",nav5:"联系我们",
+  h1:"让每一度电的数据，都经得起核查",
+  hp:"我们为能源管理系统（EMS）提供电表数据的验证、估算与编辑（VEE）服务：找出断线、换表、冻结值与倍率错误，以可追溯的方式补值，让能源基线与绩效指标建立在可信的数据上。",
+  cta1:"预约数据体检",cta2:"看看如何运作",
+  a1:"原始读数",a2:"断线 6 小时",a3:"恢复尖峰",a4:"按同类日曲线补值",a5:"清洗后的生效值",
+  ph:"能源数据最常见的六种问题",pp:"多数系统不会报错，数字只是悄悄地错了。",
+  sh:"三种服务，从诊断到上线",
+  rh:"从第一份 CSV 开始",rp:"无需先部署任何系统，也无需生产环境的权限。",
+  xh:"我们坚持的四件事",
+  eh:"为 ISO 50001 能源绩效而设计",
+  ep:"估算值不应替基线“美化”成绩。估算比例过高的日子不纳入能源基线（EnB）训练，每期能源绩效参数（EnPI）都标示估算电量占比与可信度。",
+  m1:"实测电量",m2:"估算电量（已核定）",m3:"数据缺口（不补）",
+  mn:"示意：单一报告期的电量构成。估算占比 ≤ 5% 正常报告，5–15% 加注，超过 15% 不作绩效判定。",
+  ch:"先从一次数据体检开始",
+  cp:"发送一段 15 分钟读数的导出文件，或先聊聊你们的系统。我们会回复建议的体检范围与所需数据。",
+  cc:"复制邮箱",cc2:"已复制",cc3:"请手动复制",
+  cn:"公司名称与联系邮箱为暂定的示例内容。",
+  f1:"© 2026 VEElab　能源数据的验证、估算与编辑",f2:"原始数据不可变 · 每次变更可追溯",
+  probs:[
+    ["gap","通信中断","缺失数小时到数天，恢复后第一条读数累积了整段期间的电量。"],
+    ["drop","换表与溢出","累计读数突然归零，区间用电变成巨大的负值。"],
+    ["flat","冻结值","通信模块死机，持续发送同一个旧值。"],
+    ["step","CT 倍率错误","配置改错之后，用电量整段变成固定倍数。"],
+    ["spike","单位错误","固件升级后 kWh 改为发送 Wh，数值放大一千倍。"],
+    ["dup","重复与时间偏移","重发、时钟漂移、时区错误，让同一时刻出现两个值。"]],
+  svcs:[
+    ["一次性诊断","数据体检","基于你们系统的只读导出文件逐个电表评分，输出每日异常热力图、总分表平衡检查，以及附可能原因的异常清单。",["电表健康评级","异常事件与成因","导入质量报告"]],
+    ["规范咨询","VEE 规范与阈值","根据数据用途（计费、EnB、EnPI）制定验证规则、估算分级与审核阈值，并用体检结果校准。",["验证规则与质量码","估算方法分级","审核与月结流程"]],
+    ["平台部署","VEE 引擎与审核后台","原始数据不可变、生效数据分层、每次变更写入审计轨迹；自动估算配合人工审核界面。",["自动验证与估算","人工审核界面","完整审计轨迹"]]],
+  steps:[
+    ["只读导出","你们导出一段 15 分钟读数与电表主数据。"],
+    ["体检报告","量化问题：哪些电表、哪几天、什么原因、影响多大。"],
+    ["规范校准","用真实数据确定阈值，估算每月需要人工审核的案件量。"],
+    ["部署与运维","自动处理大多数异常，只把真正需要判断的交给人。"]],
+  prs:[
+    ["原始数据永不修改","收到什么就保存什么，清洗结果另存一层。"],
+    ["每次变更都可追溯","谁、何时、从什么值改成什么值、为什么。"],
+    ["估算不等于核定","估算值在核定前不进入计费与对外报告。"],
+    ["总量优先于曲线","能从累计读数确定的总用电量，清洗后不会改变。"]]
+},
+en: {
+  title:"VEElab | Energy meter data validation",
+  nav1:"Problems",nav2:"Services",nav3:"How it works",nav4:"Principles",nav5:"Contact",
+  h1:"Energy data that stands up to an audit",
+  hp:"We provide validation, estimation and editing (VEE) of meter data for energy management systems. We find outages, meter exchanges, frozen values and CT ratio errors, fill gaps in a traceable way, and give your energy baselines and performance indicators data you can trust.",
+  cta1:"Book a data health check",cta2:"See how it works",
+  a1:"Raw readings",a2:"6-hour outage",a3:"Restore spike",a4:"Filled from like-day profile",a5:"Cleaned, effective values",
+  ph:"Six problems hiding in most energy data",pp:"Most systems raise no error. The numbers are just quietly wrong.",
+  sh:"Three services, from diagnosis to production",
+  rh:"It starts with one CSV export",rp:"No system to install first, and no access to your production environment.",
+  xh:"Four things we never compromise on",
+  eh:"Built for ISO 50001 energy performance",
+  ep:"Estimates must never flatter a baseline. Days with too much estimated data are kept out of energy baseline (EnB) training, and every EnPI period reports its estimated share and confidence.",
+  m1:"Measured energy",m2:"Estimated (approved)",m3:"Data gap (not filled)",
+  mn:"Illustration: energy make-up of one reporting period. Up to 5% estimated reports normally, 5–15% is flagged, above 15% is not used to judge performance.",
+  ch:"Start with one data health check",
+  cp:"Send us an export of 15-minute readings, or just tell us about your system. We will reply with a suggested scope and the data we need.",
+  cc:"Copy email",cc2:"Copied",cc3:"Copy it manually",
+  cn:"Company name and email address are placeholders.",
+  f1:"© 2026 VEElab · Validation, estimation and editing of energy data",f2:"Raw data is immutable · Every change is traceable",
+  probs:[
+    ["gap","Communication outages","Hours to days of missing data, then one reading that carries the whole period's energy."],
+    ["drop","Meter exchange and rollover","The register suddenly resets, turning an interval into a huge negative value."],
+    ["flat","Frozen values","A hung comms module keeps sending the same old value."],
+    ["step","CT ratio errors","After a misconfiguration, consumption becomes a fixed multiple from that day on."],
+    ["spike","Unit errors","After a firmware update, kWh arrives as Wh: a thousand times too large."],
+    ["dup","Duplicates and clock drift","Resends, drifting clocks and time zone mistakes put two values on one interval."]],
+  svcs:[
+    ["One-off diagnosis","Data health check","We score every meter from a read-only export of your system and deliver a daily anomaly heatmap, a main-versus-sub-meter balance check and an event list with likely causes.",["Meter health grades","Anomaly events and causes","Import quality report"]],
+    ["Specification","VEE rules and thresholds","We define validation rules, estimation tiers and review thresholds for how you use the data (billing, EnB, EnPI), calibrated on your health check results.",["Validation rules and quality codes","Estimation method tiers","Review and month-end close"]],
+    ["Implementation","VEE engine and review console","Immutable raw data, a separate effective layer and an audit trail for every change, with automatic estimation and a human review console.",["Automatic validation and estimation","Human review console","Complete audit trail"]]],
+  steps:[
+    ["Read-only export","You export a period of 15-minute readings and your meter list."],
+    ["Health check report","We quantify the problems: which meters, which days, why, and how much."],
+    ["Calibration","Thresholds are set on your real data, with an estimate of monthly review workload."],
+    ["Go live","Most anomalies are handled automatically; people only see what needs judgement."]],
+  prs:[
+    ["Raw data is never changed","What arrives is kept as it arrived; cleaned values live in their own layer."],
+    ["Every change is traceable","Who, when, from which value to which, and why."],
+    ["Estimated is not approved","Estimates stay out of billing and external reports until approved."],
+    ["Totals before shapes","Energy totals fixed by register readings never change during cleaning."]]
+}};
+
+const GLYPH = {
+  gap:'<polyline points="6,40 18,30 30,34"/><polyline points="58,34 70,26 82,32"/><line x1="58" y1="34" x2="58" y2="12" stroke="#ff4a1c"/><circle cx="58" cy="12" r="3" fill="#ff4a1c" stroke="none"/>',
+  drop:'<polyline points="6,40 20,34 34,26 48,18"/><polyline points="48,18 50,48 64,44 82,38" stroke="#ff4a1c"/>',
+  flat:'<polyline points="6,40 18,30"/><polyline points="18,30 64,30" stroke="#ff4a1c"/><polyline points="64,30 76,22 82,28"/>',
+  step:'<polyline points="6,42 16,38 26,41 36,38 44,40"/><polyline points="44,40 44,18 54,14 64,19 74,14 82,17" stroke="#ff4a1c"/>',
+  spike:'<polyline points="6,42 20,38 34,41 46,39"/><polyline points="46,39 46,8 82,8" stroke="#ff4a1c"/>',
+  dup:'<polyline points="6,36 22,30 38,34 54,26 82,30"/><circle cx="54" cy="26" r="4" fill="none" stroke="#ff4a1c"/><circle cx="58" cy="20" r="4" fill="none" stroke="#ff4a1c"/>'
+};
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const HTMLLANG = { tw: "zh-Hant", cn: "zh-Hans", en: "en" };
+let cur = "tw";
+
+function render(l) {
+  const d = T[l];
+  cur = l;
+  document.documentElement.lang = HTMLLANG[l];
+  document.title = d.title;
+  document.querySelectorAll("[data-t]").forEach((e) => { if (d[e.dataset.t] !== undefined) e.textContent = d[e.dataset.t]; });
+  $("#probs").innerHTML = d.probs.map(([g, h, p]) =>
+    `<div class="prob"><svg viewBox="0 0 88 56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[g]}</svg><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></div>`).join("");
+  $("#svcs").innerHTML = d.svcs.map(([tag, h, p, li], i) =>
+    `<div class="svc${i === 0 ? " hl" : ""}"><span class="tag">${esc(tag)}</span><h3>${esc(h)}</h3><p>${esc(p)}</p><ul>${li.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+  $("#steps").innerHTML = d.steps.map(([h, p]) => `<div class="step"><div class="bar"></div><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
+  $("#prs").innerHTML = d.prs.map(([h, p]) => `<div class="pr"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("");
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.l === l)));
+  try { localStorage.setItem("veelab.lang", l); } catch (e) {}
+  if (window.drawCurve) window.drawCurve();
+}
+
+/* ---- hero illustration: two days of a building load curve ---- */
+const N = 96, W = 800, H = 520;
+const occ = (h, a, b) => 1 / (1 + Math.exp(-(h - a) * 3)) / (1 + Math.exp((h - b) * 3));
+const load = [];
+for (let i = 0; i < N; i++) {
+  const h = (i / 2) % 24;
+  load.push(0.22 + 0.55 * occ(h, 7.5, 19) + 0.18 * Math.exp(-((h - 14.5) ** 2) / 6) + 0.025 * Math.sin(i * 1.7));
+}
+const G0 = 58, G1 = 70; // outage: 6 hours
+const X = (i) => (i / (N - 1)) * W;
+const Y = (v) => H - 40 - v * (H * 0.62);
+window.drawCurve = function () {
+  const pts = load.map((v, i) => [X(i), Y(v)]);
+  $("#area").setAttribute("d", "M0," + H + " L" + pts.map((p) => p.join(",")).join(" L") + " L" + W + "," + H + " Z");
+  $("#est").setAttribute("d", "M" + pts.slice(G0 - 1, G1 + 1).map((p) => p.join(",")).join(" L"));
+  const raw = load.map((v, i) => [X(i), Y(v) - 26]);
+  const seg = (a, b) => "M" + raw.slice(a, b).map((p) => p.join(",")).join(" L");
+  $("#raw").setAttribute("d", seg(0, G0) + " " + seg(G1 + 1, N));
+  const sx = X(G1), sy = Y(load[G1]) - 26 - H * 0.42;
+  $("#spk").setAttribute("cx", sx); $("#spk").setAttribute("cy", sy);
+  const sl = $("#spl"); sl.setAttribute("x1", sx); sl.setAttribute("x2", sx); sl.setAttribute("y1", sy); sl.setAttribute("y2", Y(load[G1]) - 26);
+  const put = (id, x, y, anchor) => { const t = $(id); t.setAttribute("x", x); t.setAttribute("y", y); t.setAttribute("text-anchor", anchor || "start"); };
+  put("#t-raw", X(20), Y(load[20]) - 44, "middle");
+  put("#t-gap", X((G0 + G1) / 2) , Y(load[G0]) - 70, "middle");
+  put("#t-spk", sx + 16, sy + 5);
+  put("#t-est", X((G0 + G1) / 2), Y(Math.max(...load.slice(G0, G1))) + 70, "middle");
+  put("#t-clean", X(36), H - 60, "middle");
+};
+
+let start = "tw";
+try { const s = localStorage.getItem("veelab.lang"); if (T[s]) start = s; else if (/^zh-(cn|sg|hans)/i.test(navigator.language)) start = "cn"; else if (!/^zh/i.test(navigator.language)) start = "en"; } catch (e) {}
+document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => render(b.dataset.l)));
+
+$("#copy").addEventListener("click", async () => {
+  const b = $("#copy");
+  try { await navigator.clipboard.writeText($("#mail").textContent); b.textContent = T[cur].cc2; }
+  catch (e) { b.textContent = T[cur].cc3; }
+  setTimeout(() => { b.textContent = T[cur].cc; }, 2000);
+});
+
+render(start);
+}
+</script>
+</body>
+</html>

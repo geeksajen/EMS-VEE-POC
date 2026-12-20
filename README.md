@@ -79,6 +79,10 @@ timestamp,meter_id,metric_type,value
 meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 ```
 
+## 官方網站（草稿）
+
+[website/index.html](website/index.html) 是以這套服務為主題的一頁式公司網站，可切換繁中、簡中、英文。單一 HTML 檔，直接用瀏覽器開啟即可，不依賴前後端。公司名稱「VEElab」與聯絡信箱為暫定內容。
+
 ## 專案結構
 
 ```
