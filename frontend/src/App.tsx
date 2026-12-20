@@ -6,6 +6,7 @@ import EditToolbar from "./components/EditToolbar";
 import ExceptionQueue, { type QueueFilters } from "./components/ExceptionQueue";
 import KpiBar from "./components/KpiBar";
 import TimeSeriesChart, { type Layers } from "./components/TimeSeriesChart";
+import HealthCheckPage from "./health/HealthCheckPage";
 import { ACTION_LABEL, METRIC_LABEL, STATUS_COLORS, STATUS_ICON } from "./theme";
 import type {
   EditAction,
@@ -26,6 +27,10 @@ type Toast = { kind: "ok" | "err"; text: string } | null;
 
 export default function App() {
   const [dark, setDark] = useState(() => localStorage.getItem("ems-vee.theme") === "dark");
+  const [view, setView] = useState<"review" | "health">(() =>
+    localStorage.getItem("ems-vee.view") === "health" ? "health" : "review",
+  );
+  useEffect(() => localStorage.setItem("ems-vee.view", view), [view]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [meters, setMeters] = useState<Meter[]>([]);
   const [meterId, setMeterId] = useState<string>("");
@@ -185,7 +190,20 @@ export default function App() {
             <p className="text-xs text-slate-500">ETL · VEE（Validation / Estimation / Editing）</p>
           </div>
         </div>
+        <nav className="ml-4 flex overflow-hidden rounded-lg border border-slate-200 text-sm dark:border-slate-700" aria-label="功能">
+          {([["review", "VEE 覆核"], ["health", "資料體檢"]] as const).map(([v, label]) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              aria-current={view === v ? "page" : undefined}
+              className={`px-3 py-1.5 ${view === v ? "bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900" : "hover:bg-slate-50 dark:hover:bg-slate-800"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          {view === "review" && (<>
           <button
             className="btn btn-ghost"
             disabled={!!busy}
@@ -221,6 +239,7 @@ export default function App() {
           >
             {busy === "重置資料" ? "重置中…" : "↺ 重置 Mock 資料"}
           </button>
+          </>)}
           <button className="btn btn-ghost !px-2.5" onClick={() => setDark((d) => !d)} title="切換深色／淺色">
             {dark ? "☀" : "☾"}
           </button>
@@ -234,6 +253,7 @@ export default function App() {
         </div>
       )}
 
+      {view === "health" ? <HealthCheckPage dark={dark} /> : (<>
       <KpiBar kpi={kpi} dark={dark} scope={kpiScope} meterName={meter?.name} onScope={setKpiScope} />
 
       <main className="grid min-h-0 flex-1 grid-cols-[340px_minmax(0,1fr)] gap-4 p-4">
@@ -372,6 +392,8 @@ export default function App() {
           focusOn(meterId, mt, start, end);
         }}
       />
+
+      </>)}
 
       {toast && (
         <div

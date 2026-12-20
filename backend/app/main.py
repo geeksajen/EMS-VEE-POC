@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from .api import router
 from .database import Base, SessionLocal, engine
+from .healthcheck.api import router as healthcheck_router
 from .models import Meter
 
 log = logging.getLogger("ems-vee")
@@ -46,3 +47,4 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router)
+app.include_router(healthcheck_router)

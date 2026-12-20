@@ -225,9 +225,10 @@ def seed(db: Session, *, rng_seed: int = 42, now: datetime | None = None) -> See
 
 def reset_database() -> None:
     from app.database import Base, engine
-    from app import models  # noqa: F401  (register tables)
+    from app.models import VEE_TABLES
 
-    Base.metadata.drop_all(engine)
+    # only the VEE workspace – saved health checks survive a mock-data reset
+    Base.metadata.drop_all(engine, tables=VEE_TABLES)
     Base.metadata.create_all(engine)
 
 

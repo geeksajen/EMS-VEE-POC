@@ -20,6 +20,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    JSON,
     Index,
     Integer,
     String,
@@ -131,6 +132,23 @@ class TelemetryAuditLog(Base):
         Index("ix_audit_series_time", "meter_id", "metric_type", "target_time"),
         Index("ix_audit_created", "created_at"),
     )
+
+
+class HealthCheckRun(Base):
+    """A saved data health check (read-only diagnosis of an uploaded CSV).
+    Independent of the VEE tables: resetting the VEE mock data keeps these."""
+
+    __tablename__ = "healthcheck_runs"
+
+    run_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    source_name: Mapped[str] = mapped_column(String(255))
+    params: Mapped[dict] = mapped_column(JSON)
+    summary: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict] = mapped_column(JSON)
+
+
+VEE_TABLES = [Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__]
 
 
 # ---- Immutability guards (SQLite) -------------------------------------------

@@ -70,13 +70,26 @@ def derive_raw_series(
         return []
     end = end or global_end(db)
     times = sorted(raw)
-    is_register = metric_type == MetricType.KWH_IMPORT.value
     # For a cumulative register the first reading is only the baseline.
-    start = times[0] + INTERVAL if is_register else times[0]
-    grid = build_grid(start, end)
+    start = times[0] + INTERVAL if metric_type == MetricType.KWH_IMPORT.value else times[0]
+    return derive_points(raw, metric_type, start, end)
 
+
+def derive_points(
+    raw: dict[datetime, float | None], metric_type: str, start: datetime, end: datetime
+) -> list[RawPoint]:
+    """Pure version: map {time: reading} onto the [start, end] grid in VEE units.
+
+    For a cumulative register, the latest reading before `start` (if any) is
+    the baseline for the first delta.
+    """
+    is_register = metric_type == MetricType.KWH_IMPORT.value
+    grid = build_grid(start, end)
     points: list[RawPoint] = []
-    last_reg: float | None = raw.get(times[0]) if is_register else None
+    last_reg: float | None = None
+    if is_register:
+        before = [t for t, v in raw.items() if t < start and v is not None]
+        last_reg = raw[max(before)] if before else None
     gap = 0
     for t in grid:
         if t not in raw or raw[t] is None:
