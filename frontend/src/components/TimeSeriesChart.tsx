@@ -128,10 +128,10 @@ export default function TimeSeriesChart({ series, dark, layers, selection, brush
     const chart = chartRef.current;
     if (!chart || !series) return;
     const C = STATUS_COLORS[dark ? "dark" : "light"];
-    const ink = dark ? "#94a3b8" : "#64748b";
-    const inkStrong = dark ? "#e2e8f0" : "#1e293b";
-    const grid = dark ? "#1e293b" : "#e5e7eb";
-    const surface = dark ? "#0f172a" : "#ffffff";
+    const ink = dark ? "#9d938d" : "#6b625d";
+    const inkStrong = dark ? "#e3ddd8" : "#2a221e";
+    const grid = dark ? "#2a221e" : "#ebe6e2";
+    const surface = dark ? "#1c1512" : "#ffffff";
     const isKw = series.metric_type === "kW_demand";
     const limit = layers.limit ? (isKw ? series.meter.max_rated_kw : series.meter.max_rated_kw * 0.25) : null;
     const { min, max, inScale } = computeScale(points, limit);
@@ -148,7 +148,7 @@ export default function TimeSeriesChart({ series, dark, layers, selection, brush
         silent: true,
         markArea: {
           silent: true,
-          itemStyle: { color: dark ? "rgba(129,140,248,0.18)" : "rgba(99,102,241,0.12)", borderColor: "#6366f1", borderWidth: 1 },
+          itemStyle: { color: dark ? "rgba(244,239,236,0.14)" : "rgba(11,11,11,0.07)", borderColor: "#6b625d", borderWidth: 1 },
           data: [[{ xAxis: new Date(selection.start).getTime() - STEP / 2 }, { xAxis: new Date(selection.end).getTime() + STEP / 2 }]],
         },
       });
@@ -299,13 +299,13 @@ export default function TimeSeriesChart({ series, dark, layers, selection, brush
       {
         animation: false,
         backgroundColor: "transparent",
-        textStyle: { fontFamily: "Inter, 'Noto Sans TC', system-ui, sans-serif" },
+        textStyle: { fontFamily: "'Instrument Sans', 'Noto Sans TC', system-ui, sans-serif" },
         grid: { left: 64, right: 28, top: 28, bottom: 72 },
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "line", lineStyle: { color: ink, type: "solid", width: 1 } },
           backgroundColor: surface,
-          borderColor: dark ? "#334155" : "#e2e8f0",
+          borderColor: dark ? "#3a312c" : "#e3ddd8",
           textStyle: { color: inkStrong, fontSize: 12 },
           extraCssText: "box-shadow:0 4px 16px rgba(0,0,0,.12);border-radius:8px;min-width:220px",
           formatter: tooltipFormatter,
@@ -349,7 +349,7 @@ export default function TimeSeriesChart({ series, dark, layers, selection, brush
           transformable: false,
           throttleType: "debounce",
           throttleDelay: 150,
-          brushStyle: { color: "rgba(99,102,241,0.15)", borderColor: "#6366f1", borderWidth: 1 },
+          brushStyle: { color: "rgba(11,11,11,0.08)", borderColor: "#6b625d", borderWidth: 1 },
         },
         series: s,
       },

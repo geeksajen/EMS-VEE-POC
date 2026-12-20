@@ -17,17 +17,17 @@ const PIECES = [
   { min: 50.01, max: 100, label: "> 50%" },
 ];
 const RAMP = {
-  light: ["#f1f5f9", "#fed7aa", "#fb923c", "#ea580c", "#9a3412"],
-  dark: ["#1e293b", "#7c2d12", "#c2410c", "#f97316", "#fdba74"],
+  light: ["#f4f1ee", "#fed7aa", "#fb923c", "#ea580c", "#9a3412"],
+  dark: ["#2a221e", "#7c2d12", "#c2410c", "#f97316", "#fdba74"],
 };
 
 export default function Heatmap({ run, dark }: { run: HcRun; dark: boolean }) {
   const hm = run.heatmap!;
   const rows = hm.rows;
   const option = useMemo<echarts.EChartsOption>(() => {
-    const ink = dark ? "#94a3b8" : "#64748b";
-    const strong = dark ? "#e2e8f0" : "#1e293b";
-    const surface = dark ? "#0f172a" : "#ffffff";
+    const ink = dark ? "#9d938d" : "#6b625d";
+    const strong = dark ? "#e3ddd8" : "#2a221e";
+    const surface = dark ? "#1c1512" : "#ffffff";
     const data: [number, number, number | null][] = [];
     rows.forEach((r, y) => r.cells.forEach((c, x) => data.push([x, y, c.problem_pct])));
     return {
@@ -36,7 +36,7 @@ export default function Heatmap({ run, dark }: { run: HcRun; dark: boolean }) {
       graphic: [{ type: "text", left: 16, bottom: 8, style: { text: "每日異常區間比例", fill: ink, fontSize: 11 } }],
       tooltip: {
         backgroundColor: surface,
-        borderColor: dark ? "#334155" : "#e2e8f0",
+        borderColor: dark ? "#3a312c" : "#e3ddd8",
         textStyle: { color: strong, fontSize: 12 },
         formatter: (p: unknown) => {
           const [x, y] = (p as { data: [number, number] }).data;
@@ -73,7 +73,7 @@ export default function Heatmap({ run, dark }: { run: HcRun; dark: boolean }) {
         itemGap: 14,
         showLabel: true,
         textStyle: { color: ink, fontSize: 11 },
-        outOfRange: { color: dark ? "#334155" : "#e2e8f0" },
+        outOfRange: { color: dark ? "#3a312c" : "#e3ddd8" },
       },
       series: [
         {

@@ -11,14 +11,14 @@ export const STATUS_COLORS: Record<"light" | "dark", Record<VeeStatus, string> &
     ESTIMATED: "#ea580c",
     EDITED: "#9333ea",
     FAILED_UNRESOLVED: "#dc2626",
-    RAW: "#9ca3af",
+    RAW: "#a39a94",
   },
   dark: {
     RAW_VALID: "#3b82f6",
     ESTIMATED: "#ea580c",
     EDITED: "#a855f7",
     FAILED_UNRESOLVED: "#ef4444",
-    RAW: "#64748b",
+    RAW: "#6b625d",
   },
 };
 

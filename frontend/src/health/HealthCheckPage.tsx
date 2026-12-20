@@ -37,7 +37,7 @@ function Tile({ title, value, sub }: { title: string; value: React.ReactNode; su
   return (
     <div className="panel flex min-w-0 flex-1 flex-col gap-1 px-4 py-3">
       <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{title}</div>
-      <div className="text-2xl font-semibold tabular-nums tracking-tight text-slate-900 dark:text-white">{value}</div>
+      <div className="num text-3xl leading-tight tabular-nums text-slate-900 dark:text-white">{value}</div>
       {sub && <div className="truncate text-xs text-slate-500 dark:text-slate-400">{sub}</div>}
     </div>
   );

@@ -4,6 +4,8 @@
 
 電錶資料進來後，引擎自動偵測異常（缺值、換表歸零、斷線尖峰、凍結值、超過額定），能自動補的用線性內插或同類日平均補值，補不了或有疑慮的交給人在後台覆核。**原始資料與稽核紀錄永遠不可修改**，每一次變更都留下「誰、何時、從什麼值改成什麼值、為什麼」。
 
+**官方網站**：https://geeksajen.github.io/EMS-VEE-POC/ （繁中 / 简中 / English）
+
 ## 畫面截圖
 
 ### 覆核總覽
@@ -79,9 +81,15 @@ timestamp,meter_id,metric_type,value
 meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 ```
 
-## 官方網站（草稿）
+## 官方網站
 
-[website/index.html](website/index.html) 是以這套服務為主題的一頁式公司網站，可切換繁中、簡中、英文。單一 HTML 檔，直接用瀏覽器開啟即可，不依賴前後端。公司名稱「VEElab」與聯絡信箱為暫定內容。
+線上版：**https://geeksajen.github.io/EMS-VEE-POC/**
+
+原始檔是 [website/index.html](website/index.html)：以這套服務為主題的一頁式公司網站，可切換繁中、簡中、英文。單一 HTML 檔，直接用瀏覽器開啟即可，不依賴前後端。公司名稱「VEElab」與聯絡信箱為暫定內容。
+
+修改 `website/` 並推上 `main` 後，GitHub Actions（[.github/workflows/pages.yml](.github/workflows/pages.yml)）會自動重新部署到 GitHub Pages。
+
+POC 的後台介面與網站共用同一套視覺：Sofia Sans Condensed + Instrument Sans 字體、暖白 / 墨黑 / 深咖啡黑底色、朱紅 `#ff4a1c` 品牌色。圖表的資料狀態色（藍 / 橘 / 紫 / 紅）維持不變。
 
 ## 專案結構
 

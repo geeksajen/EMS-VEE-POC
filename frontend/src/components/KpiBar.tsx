@@ -23,7 +23,7 @@ function Tile({ title, value, sub, accent, icon, bar }: {
         <span style={{ color: accent }} aria-hidden>{icon}</span>
         {title}
       </div>
-      <div className="text-2xl font-semibold tabular-nums tracking-tight text-slate-900 dark:text-white">{value}</div>
+      <div className="num text-3xl leading-tight tabular-nums text-slate-900 dark:text-white">{value}</div>
       {bar !== undefined && (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
           <div className="h-full rounded-full" style={{ width: `${Math.min(100, bar)}%`, background: accent }} />

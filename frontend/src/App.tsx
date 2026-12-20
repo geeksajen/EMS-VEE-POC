@@ -184,7 +184,7 @@ export default function App() {
       {/* Header */}
       <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">⚡</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">⚡</span>
           <div>
             <h1 className="text-sm font-semibold leading-tight">EMS 資料品質覆核後台</h1>
             <p className="text-xs text-slate-500">ETL · VEE（Validation / Estimation / Editing）</p>

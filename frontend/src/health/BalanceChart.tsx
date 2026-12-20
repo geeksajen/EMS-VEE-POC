@@ -6,10 +6,10 @@ import { useEChart } from "./useEChart";
 /** Daily unmetered share (main − Σ subs) / main, with its baseline band. One series → no legend box. */
 export default function BalanceChart({ b, dark }: { b: Balance; dark: boolean }) {
   const option = useMemo<echarts.EChartsOption>(() => {
-    const ink = dark ? "#94a3b8" : "#64748b";
-    const strong = dark ? "#e2e8f0" : "#1e293b";
-    const grid = dark ? "#1e293b" : "#e5e7eb";
-    const surface = dark ? "#0f172a" : "#ffffff";
+    const ink = dark ? "#9d938d" : "#6b625d";
+    const strong = dark ? "#e3ddd8" : "#2a221e";
+    const grid = dark ? "#2a221e" : "#ebe6e2";
+    const surface = dark ? "#1c1512" : "#ffffff";
     const line = dark ? "#3b82f6" : "#2563eb";
     const bad = dark ? "#ef4444" : "#dc2626";
     const base = b.baseline_pct;
@@ -20,7 +20,7 @@ export default function BalanceChart({ b, dark }: { b: Balance; dark: boolean })
       tooltip: {
         trigger: "axis",
         backgroundColor: surface,
-        borderColor: dark ? "#334155" : "#e2e8f0",
+        borderColor: dark ? "#3a312c" : "#e3ddd8",
         textStyle: { color: strong, fontSize: 12 },
         formatter: (ps: unknown) => {
           const i = (ps as { dataIndex: number }[])[0].dataIndex;
@@ -58,7 +58,7 @@ export default function BalanceChart({ b, dark }: { b: Balance; dark: boolean })
               ? undefined
               : {
                   silent: true,
-                  itemStyle: { color: dark ? "rgba(148,163,184,0.10)" : "rgba(100,116,139,0.08)" },
+                  itemStyle: { color: dark ? "rgba(157,147,141,0.12)" : "rgba(107,98,93,0.08)" },
                   data: [[{ yAxis: base - b.band_pp }, { yAxis: base + b.band_pp }]],
                 },
           markLine:

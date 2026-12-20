@@ -2,9 +2,51 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Brand theme shared with website/index.html:
+ * white / ink / warm brown-black, one vermilion accent (#ff4a1c).
+ * Tailwind's slate scale is remapped to warm neutrals and blue to vermilion,
+ * so every existing utility class picks the brand up. Chart status colours
+ * (theme.ts) are data meaning and stay as they are.
+ */
 @theme {
-  --font-sans: "Inter", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-sans: "Instrument Sans", "Noto Sans TC", "Noto Sans SC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Sofia Sans Condensed", "Noto Sans TC", "Noto Sans SC", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  --color-slate-50: #faf8f6;
+  --color-slate-100: #f4f1ee;
+  --color-slate-200: #e3ddd8;
+  --color-slate-300: #cfc7c1;
+  --color-slate-400: #9d938d;
+  --color-slate-500: #6b625d;
+  --color-slate-600: #534b47;
+  --color-slate-700: #3a312c;
+  --color-slate-800: #2a221e;
+  --color-slate-900: #1c1512;
+  --color-slate-950: #120d0b;
+
+  --color-blue-50: #fff3ef;
+  --color-blue-100: #ffe2d8;
+  --color-blue-200: #ffc3b0;
+  --color-blue-300: #ff9a7d;
+  --color-blue-400: #ff6f4a;
+  --color-blue-500: #ff4a1c;
+  --color-blue-600: #d4380d;
+  --color-blue-700: #b02e0a;
+  --color-blue-800: #8a250b;
+  --color-blue-900: #6b1f0d;
+  --color-blue-950: #3d0f05;
+
+  /* selection highlight (exception queue): ink, not a hue */
+  --color-indigo-50: #f4f1ee;
+  --color-indigo-400: #0b0b0b;
+  --color-indigo-500: #f4efec;
+  --color-indigo-950: #2a221e;
+
+  --color-brand: #ff4a1c;
+  --color-ink: #0b0b0b;
+  --color-paper: #f4efec;
 }
 
 html,
@@ -14,7 +56,13 @@ body,
 }
 
 body {
-  @apply bg-slate-100 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
+  @apply bg-slate-100 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-200;
+}
+
+h1,
+.num {
+  font-family: var(--font-display);
+  font-weight: 800;
 }
 
 .panel {
@@ -22,26 +70,32 @@ body {
 }
 
 .btn {
-  @apply inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition
+  @apply inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition
     disabled:cursor-not-allowed disabled:opacity-40;
 }
 /* use as "btn btn-ghost" etc. */
 .btn-ghost {
-  @apply border-slate-200 bg-white text-slate-700 hover:bg-slate-50
-    dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700;
+  @apply border-slate-300 bg-white text-slate-900 hover:border-ink
+    dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-paper;
 }
 .btn-primary {
-  @apply border-blue-600 bg-blue-600 text-white hover:bg-blue-700 dark:border-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600;
+  @apply border-ink bg-ink text-white hover:bg-slate-700
+    dark:border-paper dark:bg-paper dark:text-slate-950 dark:hover:bg-slate-200;
 }
 .btn-danger {
   @apply border-red-300 bg-white text-red-700 hover:bg-red-50
-    dark:border-red-800 dark:bg-slate-800 dark:text-red-300 dark:hover:bg-red-950;
+    dark:border-red-800 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950;
 }
 
 .field {
   @apply w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm outline-none
     focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20
     dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 .label {
