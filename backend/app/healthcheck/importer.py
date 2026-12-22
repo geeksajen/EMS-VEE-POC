@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from ..config import SITE_UTC_OFFSET
 from ..models import VEE_TABLES, DataImport, Meter, TelemetryRaw, utcnow
+from ..vee.freeze import frozen_months
 from ..vee.series import load_raw_latest
 from ..vee.validation import judge_raw, validate_imported_series
 from .parser import MeterInfo, parse_meters, parse_readings
@@ -55,9 +56,11 @@ def import_readings(
         warnings.append("資料時區不是 UTC+8：同類日推估仍以 UTC+8 判斷平日與假日")
     new_meters = _upsert_meters(db, sorted({m for m, _ in parsed.series}), master, warnings)
 
+    frozen = frozen_months(db)  # before `now`: readings that miss a closing must be stamped after it
     now, import_id = utcnow(), str(uuid.uuid4())
     file_end = max(t for s in parsed.series.values() for t in s)
     stats = {"raw_added": 0, "raw_unchanged": 0, "inserted": 0, "flagged": 0, "backfilled": 0, "conflicts": 0}
+    in_frozen = 0
     for (meter_id, metric), series in sorted(parsed.series.items()):
         stored = load_raw_latest(db, meter_id, metric)
         before = judge_raw(db, meter_id, metric)
@@ -69,6 +72,7 @@ def import_readings(
         if rows:
             db.execute(insert(TelemetryRaw), rows)
         stats["raw_added"] += len(rows)
+        in_frozen += sum(frozen.covers(r["time"]) for r in rows)
         stats["raw_unchanged"] += len(series) - len(rows)
         for k, n in validate_imported_series(
             db, meter_id, metric, before=before, file_end=file_end, source=source_name, import_id=import_id,
@@ -77,6 +81,8 @@ def import_readings(
 
     if stats["conflicts"]:
         warnings.append(f"{stats['conflicts']} 個既有區間與新資料不一致，已先保留原本的值，請到「補傳比對」決定")
+    if in_frozen:
+        warnings.append(f"{in_frozen:,} 筆新讀值屬於已月結或審核中的月份：已保存，但不會改變月結的數字；解鎖後請重新執行驗證")
     result = {
         "meters": len({m for m, _ in parsed.series}), "new_meters": new_meters,
         **stats, "demo_replaced": demo_replaced, "warnings": warnings,

@@ -28,6 +28,7 @@ from sqlalchemy import (
     Text,
     TypeDecorator,
     event,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -209,6 +210,40 @@ class BackfillConflict(Base):
     __table_args__ = (Index("ix_conflict_series_time", "meter_id", "metric_type", "time"),)
 
 
+class MonthClosing(Base):
+    """One round of closing a month, see reports.closing. The month owns the
+    interval stamps in (start_time, end_time]."""
+
+    __tablename__ = "month_closings"
+
+    closing_id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    month: Mapped[str] = mapped_column(String(7), index=True)  # YYYY-MM
+    start_time: Mapped[datetime] = mapped_column(UTCDateTime)
+    end_time: Mapped[datetime] = mapped_column(UTCDateTime)
+    status: Mapped[str] = mapped_column(String(16))
+    revision: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1, 2, ... once approved
+    snapshot: Mapped[dict] = mapped_column(JSON)  # the monthly report as submitted
+    submitted_by: Mapped[str] = mapped_column(String(64))
+    submitted_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    submitted_comment: Mapped[str] = mapped_column(Text)
+    decided_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    decided_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reopened_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    reopened_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    reopened_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (
+        Index(
+            "uq_month_closings_active", "month", unique=True,
+            sqlite_where=text("status IN ('SUBMITTED', 'LOCKED')"),
+            postgresql_where=text("status IN ('SUBMITTED', 'LOCKED')"),
+        ),
+    )
+
+
 class User(Base):
     """Accounts are deactivated, never deleted: audit rows refer to usernames."""
 
@@ -233,7 +268,7 @@ class AuthSession(Base):
 
 
 class SecurityLog(Base):
-    """Append-only: logins, account changes and data resets. Survives a reset."""
+    """Append-only: logins, account changes, data resets and month closings. Survives a reset."""
 
     __tablename__ = "security_log"
 
@@ -249,7 +284,7 @@ class SecurityLog(Base):
 
 VEE_TABLES = [
     Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__,
-    DataImport.__table__, BackfillConflict.__table__,
+    DataImport.__table__, BackfillConflict.__table__, MonthClosing.__table__,
 ]
 
 

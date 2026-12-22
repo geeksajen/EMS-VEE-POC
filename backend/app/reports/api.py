@@ -12,10 +12,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import SessionLocal, get_db
-from ..models import Meter, TelemetryEffective
-from ..quality import MetricType, decode
+from ..models import Meter, MonthClosing, TelemetryEffective
+from ..quality import ACTIVE_CLOSINGS, MetricType, decode
 from .excel import workbook
-from .monthly import SITE_TZ, available_months, day_start, monthly_report
+from .closing import report_with_closing
+from .monthly import SITE_TZ, available_months, day_start
 
 router = APIRouter(prefix="/api", tags=["reports"])
 
@@ -30,19 +31,25 @@ def _month(month: str = Query(..., pattern=r"^20\d\d-(0[1-9]|1[0-2])$")) -> date
 
 
 @router.get("/reports/months")
-def months(db: Session = Depends(get_db)) -> list[str]:
-    return available_months(db)
+def months(db: Session = Depends(get_db)) -> list[dict]:
+    """Months with data, latest first; `closing` is SUBMITTED, LOCKED or null."""
+    C = MonthClosing
+    closing = dict(db.execute(select(C.month, C.status).where(C.status.in_(ACTIVE_CLOSINGS))).all())
+    return [{"month": m, "closing": closing.get(m)} for m in available_months(db)]
 
 
 @router.get("/reports/monthly")
 def monthly(first: date = Depends(_month), db: Session = Depends(get_db)):
-    return monthly_report(db, first)
+    return report_with_closing(db, first)
 
 
 @router.get("/reports/monthly.xlsx")
-def monthly_xlsx(first: date = Depends(_month), db: Session = Depends(get_db)):
-    return Response(workbook(monthly_report(db, first)), media_type=XLSX, headers={
-        "Content-Disposition": f'attachment; filename="ems-report-{first:%Y-%m}.xlsx"'})
+def monthly_xlsx(first: date = Depends(_month), closing_id: int | None = None, db: Session = Depends(get_db)):
+    """`closing_id` asks for an earlier approved version instead of the current figures."""
+    r = report_with_closing(db, first, closing_id)
+    version = f"-v{r['closing']['revision']}" if r["closing"] and r["closing"]["revision"] else ""
+    return Response(workbook(r), media_type=XLSX, headers={
+        "Content-Disposition": f'attachment; filename="ems-report-{first:%Y-%m}{version}.xlsx"'})
 
 
 def _text(s: str) -> str:

@@ -58,13 +58,25 @@ def state_text(r: dict) -> str:
     why = []
     if not r["month_ended"]:
         why.append("本月尚未結束")
-    elif r["meters_ending_early"]:
-        why.append(f"{r['meters_ending_early']} 顆電錶的資料沒有到月底")
+    elif r["meters_partial"]:
+        why.append(f"{r['meters_partial']} 顆電錶的資料沒有涵蓋整個月")
     if r["unresolved_points"]:
         why.append(f"{r['unresolved_points']:,} 個區間的異常未處理，未計入用電量")
     if r["open_conflicts"]:
         why.append(f"{r['open_conflicts']:,} 筆補傳資料待比對")
-    return "暫定：" + "；".join(why or ["本月沒有資料"])
+    approved = (r.get("closing") or {}).get("revision")
+    return ("注意：" if approved else "暫定：") + "；".join(why or ["本月沒有資料"])
+
+
+def closing_text(c: dict | None) -> str:
+    if c is None:
+        return "未月結"
+    def who(step: str) -> str:
+        return f"{c[step]['name']}（{c[step]['by']}）{c[step]['at'].astimezone(SITE_TZ):%Y-%m-%d %H:%M}"
+    if not c["revision"]:
+        return f"審核中：由 {who('submitted')} 送審"
+    text = f"第 {c['revision']} 版：由 {who('submitted')} 送審，{who('decided')} 核准"
+    return text + (f"；已由 {who('reopened')} 解鎖，此版本不再是最新" if c["reopened"] else "，已鎖定")
 
 
 def workbook(r: dict) -> bytes:
@@ -72,7 +84,8 @@ def workbook(r: dict) -> bytes:
 
     s = _Sheet(wb, "摘要", [26, 14, 14, 14, 14, 14, 14, 14, 14, 18, 12, 12, 12, 12, 40])
     s.row(f"{r['month']} 用電月報", bold=True)
-    s.row("狀態", state_text(r))
+    s.row("資料狀態", state_text(r))
+    s.row("月結", closing_text(r.get("closing")))
     s.row("最上層電錶合計 kWh", r["top_level"]["kwh"], "、".join(r["top_level"]["meters"]))
     s.row("其中推估與人工編輯 kWh", r["top_level"]["kwh_not_measured"])
     s.row("產生時間", r["generated_at"], r["timezone"])

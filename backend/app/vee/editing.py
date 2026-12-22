@@ -15,6 +15,7 @@ from ..models import BackfillConflict, Meter, utcnow
 from ..quality import ANOMALY_MASK, AuditAction, ConflictStatus, EditAction, Quality, VeeStatus
 from ..schemas import EditRequest, EditResult, SkippedPoint
 from .estimation import estimate_quality, like_day_value, linear_values
+from .freeze import frozen_months
 from .ledger import apply_change
 from .series import derive_raw_series, load_effective
 
@@ -28,6 +29,9 @@ def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
     if not idx:
         raise HTTPException(422, "no telemetry_effective points in the selected range")
     i0, i1 = idx[0], idx[-1]
+    frozen = frozen_months(db)
+    for k in idx:
+        frozen.check(rows[k].time)
 
     now = utcnow()
     batch = str(uuid.uuid4())

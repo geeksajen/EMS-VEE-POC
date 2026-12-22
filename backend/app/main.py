@@ -18,6 +18,7 @@ from .healthcheck.api import router as healthcheck_router
 from .migrate import migrate
 from .models import Meter
 from .reports.api import router as reports_router
+from .reports.closing import router as closing_router
 
 log = logging.getLogger("ems-vee")
 
@@ -63,4 +64,5 @@ app.include_router(auth_router)
 app.include_router(router, dependencies=[Depends(current_user)])
 app.include_router(conflicts_router, dependencies=[Depends(current_user)])
 app.include_router(reports_router, dependencies=[Depends(current_user)])
+app.include_router(closing_router, dependencies=[Depends(current_user)])
 app.include_router(healthcheck_router, dependencies=[Depends(current_user)])

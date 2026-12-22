@@ -33,6 +33,7 @@ from ..config import (
 )
 from ..models import BackfillConflict, Meter, TelemetryAuditLog, TelemetryEffective, utcnow
 from ..quality import ANOMALY_MASK, PROVENANCE_MASK, AuditAction, ConflictStatus, MetricType, Quality, VeeStatus
+from .freeze import frozen_months
 from .ledger import VALUE_EPS, apply_change
 from .series import RawPoint, derive_raw_series, global_end, load_effective, series_keys
 
@@ -119,7 +120,9 @@ def run_validation(db: Session) -> dict:
 def _insert_new(
     db: Session, meter_id: str, metric_type: str, points: list[RawPoint], codes: list[int]
 ) -> tuple[int, int]:
-    """Create effective rows for grid points that have none. Returns (inserted, flagged)."""
+    """Create effective rows for grid points that have none. Returns (inserted, flagged).
+    Closed months get no new rows; validating again after a reopening adds them."""
+    frozen = frozen_months(db)
     existing = set(
         db.scalars(
             select(TelemetryEffective.time).where(
@@ -141,7 +144,7 @@ def _insert_new(
             updated_at=now,
         )
         for p, code in zip(points, codes)
-        if p.time not in existing
+        if p.time not in existing and not frozen.covers(p.time)
     ]
     if rows:
         db.execute(insert(TelemetryEffective), rows)
@@ -179,6 +182,7 @@ def validate_imported_series(
       unresolved / auto-estimated, still bad   -> only the anomaly bits are refreshed
       decided by a person, or already valid    -> never overwritten; a disagreement
                                                   becomes a BackfillConflict to decide
+      auto-estimated in a closed month, now valid -> also a BackfillConflict
 
     The grid ends at the end of the imported file (or of this series, if
     later), not at the global end: a file that covers only some meters must not
@@ -215,14 +219,19 @@ def validate_imported_series(
     }
     fresh: Judged = {p.time: (p.value, code) for p, code in zip(points, codes)}
     batch, now = str(uuid.uuid4()), utcnow()
+    frozen = frozen_months(db)
     for row in rows:
         if row.time not in fresh:
             continue
         value, code = fresh[row.time]
         known = row.quality_code & ANOMALY_MASK
-        if row.time in manual or row.vee_status == VeeStatus.RAW_VALID.value:
+        # an estimate that is part of closed figures is as fixed as a person's value
+        fixed_estimate = row.vee_status == VeeStatus.ESTIMATED.value and frozen.covers(row.time)
+        if fixed_estimate and row.time not in manual and code:
+            continue  # the late reading is no better than what was estimated
+        if row.time in manual or fixed_estimate or row.vee_status == VeeStatus.RAW_VALID.value:
             old = latest_conflict.get(row.time)
-            if row.time in manual:
+            if row.time in manual or fixed_estimate:
                 # A person's value may differ from raw on purpose, so it is only
                 # questioned when the raw data itself changed.
                 was_value, was_code = before.get(row.time, (None, int(Quality.MISSING)))

@@ -14,6 +14,7 @@ from .auth.deps import require_operator
 from .database import get_db
 from .models import BackfillConflict, DataImport, Meter, TelemetryEffective, User, utcnow
 from .quality import AuditAction, ConflictStatus, Quality, VeeStatus, anomaly_names
+from .vee.freeze import frozen_months
 from .vee.ledger import apply_change
 
 router = APIRouter(prefix="/api/conflicts", tags=["conflicts"])
@@ -89,6 +90,7 @@ def list_conflicts(
 @router.post("/resolve")
 def resolve(req: ResolveRequest, user: User = Depends(require_operator), db: Session = Depends(get_db)):
     ids = sorted(set(req.conflict_ids))
+    frozen = frozen_months(db)
     # locked, so two people deciding at once cannot both win (no-op on SQLite)
     conflicts = [c for i in ids if (c := db.get(BackfillConflict, i, with_for_update=True))]
     if len(conflicts) != len(ids) or any(c.status != OPEN for c in conflicts):
@@ -98,6 +100,7 @@ def resolve(req: ResolveRequest, user: User = Depends(require_operator), db: Ses
     adopt = req.decision == "ADOPT"
     for c in conflicts:
         if adopt:
+            frozen.check(c.time)  # keeping the value is fine, it changes nothing
             if c.incoming_value is None:
                 db.rollback()
                 raise HTTPException(422, "補傳資料在這個區間沒有數值，無法採用")

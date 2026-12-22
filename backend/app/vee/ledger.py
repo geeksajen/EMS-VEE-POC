@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..models import TelemetryAuditLog, TelemetryEffective
 from ..quality import AuditAction, VeeStatus
+from . import freeze  # noqa: F401 - its flush guard refuses changes to closed months
 
 VALUE_EPS = 1e-6
 

@@ -17,6 +17,8 @@ export interface Workspace {
   /** true while the VEE tables only hold generated demo data */
   demo: boolean;
   open_conflicts: number;
+  /** months waiting for a second person */
+  pending_closings: number;
   imports: { import_id: string; created_at: string; run_id: string; source_name: string; actor_id: string }[];
 }
 
@@ -47,12 +49,44 @@ export interface ReportMeter {
   daily: ReportDay[];
 }
 
+export type ClosingStatus = "SUBMITTED" | "LOCKED" | "REJECTED" | "WITHDRAWN" | "REOPENED";
+export type ClosingStep = "approve" | "reject" | "withdraw" | "reopen";
+
+export interface ClosingEvent {
+  by: string;
+  name: string;
+  at: string;
+  comment: string;
+}
+
+export interface Closing {
+  closing_id: number;
+  month: string;
+  status: ClosingStatus;
+  /** 1, 2, ... once approved */
+  revision: number | null;
+  submitted: ClosingEvent;
+  decided: ClosingEvent | null;
+  reopened: ClosingEvent | null;
+}
+
+export interface ReportMonth {
+  month: string;
+  closing: "SUBMITTED" | "LOCKED" | null;
+}
+
 export interface MonthlyReport {
+  closing: Closing | null;
+  closings: Closing[];
+  /** what has to be done before the month can be submitted */
+  blockers: string[];
+  /** readings that arrived after the figures were fixed */
+  late_readings: number;
   month: string;
   generated_at: string;
   final: boolean;
   month_ended: boolean;
-  meters_ending_early: number;
+  meters_partial: number;
   unresolved_points: number;
   open_conflicts: number;
   top_level: { meters: string[]; kwh: number | null; kwh_not_measured: number };

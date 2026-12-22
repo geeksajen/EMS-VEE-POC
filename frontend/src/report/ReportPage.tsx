@@ -3,17 +3,18 @@ import { flushSync } from "react-dom";
 import { api } from "../api";
 import { METRIC_SHORT } from "../health/format";
 import { STATUS_LABEL, fmtNum, fmtRange, fmtTime } from "../theme";
-import type { Meter, MonthlyReport, ReportMeter } from "../types";
+import type { Meter, MonthlyReport, ReportMeter, ReportMonth, User } from "../types";
+import ClosingPanel from "./ClosingPanel";
 import DailyChart from "./DailyChart";
 
 function stateText(r: MonthlyReport): string {
   if (r.final) return "資料已全部處理完成";
   const why: string[] = [];
   if (!r.month_ended) why.push("本月尚未結束");
-  else if (r.meters_ending_early) why.push(`${r.meters_ending_early} 顆電錶的資料沒有到月底`);
+  else if (r.meters_partial) why.push(`${r.meters_partial} 顆電錶的資料沒有涵蓋整個月`);
   if (r.unresolved_points) why.push(`${r.unresolved_points.toLocaleString()} 個區間的異常未處理，未計入用電量`);
   if (r.open_conflicts) why.push(`${r.open_conflicts.toLocaleString()} 筆補傳資料待比對`);
-  return `暫定：${why.join("；") || "本月沒有資料"}`;
+  return `${r.closing?.revision ? "注意" : "暫定"}：${why.join("；") || "本月沒有資料"}`;
 }
 
 const lastDay = (month: string) => {
@@ -21,8 +22,18 @@ const lastDay = (month: string) => {
   return `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, "0")}`;
 };
 
-export default function ReportPage({ dark, meters, reasonLabels }: { dark: boolean; meters: Meter[]; reasonLabels: Record<string, string> }) {
-  const [months, setMonths] = useState<string[] | null>(null);
+const CLOSING_SUFFIX = { SUBMITTED: "（審核中）", LOCKED: "（已鎖定）" };
+
+export default function ReportPage({ user, dark, meters, reasonLabels, onClosing }: {
+  user: User;
+  dark: boolean;
+  meters: Meter[];
+  reasonLabels: Record<string, string>;
+  /** a month was submitted, approved, ... */
+  onClosing: () => void;
+}) {
+  const [months, setMonths] = useState<ReportMonth[] | null>(null);
+  const [version, setVersion] = useState(0);
   const [month, setMonth] = useState("");
   const [report, setReport] = useState<MonthlyReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,16 +41,20 @@ export default function ReportPage({ dark, meters, reasonLabels }: { dark: boole
   const [printing, setPrinting] = useState(false);
 
   useEffect(() => {
-    api.reportMonths().then((ms) => { setMonths(ms); setMonth(ms[0] ?? ""); }).catch((e) => setError(e.message));
-  }, []);
+    api.reportMonths().then((ms) => {
+      setMonths(ms);
+      // start with a month that waits for review, otherwise the latest
+      setMonth((cur) => cur || (ms.find((m) => m.closing === "SUBMITTED") ?? ms[0])?.month || "");
+    }).catch((e) => setError(e.message));
+  }, [version]);
   useEffect(() => {
     if (!month) return;
     let current = true;
     setError(null);
-    setReport(null);
+    setReport((r) => (r?.month === month ? r : null)); // keep it on screen while it is only refreshed
     api.monthlyReport(month).then((r) => current && setReport(r)).catch((e) => current && setError(e.message));
     return () => { current = false; };
-  }, [month]);
+  }, [month, version]);
 
   const withKwh = useMemo(() => report?.meters.filter((m) => m.daily.length) ?? [], [report]);
   const charted = withKwh.find((m) => m.meter_id === chartMeter) ?? withKwh[0];
@@ -64,7 +79,7 @@ export default function ReportPage({ dark, meters, reasonLabels }: { dark: boole
         <div>
           <label className="label" htmlFor="report-month">月份</label>
           <select id="report-month" className="field" value={month} disabled={!months?.length} onChange={(e) => setMonth(e.target.value)}>
-            {months?.map((m) => <option key={m} value={m}>{m.replace("-", " 年 ")} 月</option>)}
+            {months?.map((m) => <option key={m.month} value={m.month}>{m.month.replace("-", " 年 ")} 月{m.closing && CLOSING_SUFFIX[m.closing]}</option>)}
           </select>
         </div>
         {report && (
@@ -99,6 +114,16 @@ export default function ReportPage({ dark, meters, reasonLabels }: { dark: boole
               </div>
             </div>
           </section>
+
+          <ClosingPanel
+            key={`${report.month}-${report.closing?.closing_id}-${report.closing?.status}`}
+            report={report}
+            user={user}
+            onChanged={() => {
+              setVersion((v) => v + 1);
+              onClosing();
+            }}
+          />
 
           <MeterTable report={report} />
 

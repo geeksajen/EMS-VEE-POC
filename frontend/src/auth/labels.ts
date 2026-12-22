@@ -20,4 +20,9 @@ export const EVENT_LABEL: Record<string, string> = {
   USER_DEACTIVATED: "停用帳號",
   ROLE_CHANGED: "變更角色",
   DATA_RESET: "重置資料",
+  MONTH_SUBMITTED: "月結送審",
+  MONTH_LOCKED: "月結核准",
+  MONTH_REJECTED: "月結退回",
+  MONTH_WITHDRAWN: "月結撤回",
+  MONTH_REOPENED: "月結解鎖",
 };

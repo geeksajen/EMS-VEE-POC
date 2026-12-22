@@ -128,9 +128,15 @@ class ReportTest(unittest.TestCase):
     def test_data_that_stops_early_is_not_final(self):
         self.load({("SUB", "kWh"): {i: v for i, v in self.full().items() if i < FIRST + 960}})
         r = self.december()
-        self.assertEqual((r["final"], r["unresolved_points"], r["meters_ending_early"]), (False, 0, 1))
+        self.assertEqual((r["final"], r["unresolved_points"], r["meters_partial"]), (False, 0, 1))
         (m,) = r["meters"]  # checked against its last reading instead
         self.assertEqual((m["kwh"], m["register_gap_kwh"]), (959.0, 0))
+
+    def test_data_that_starts_late_is_not_final(self):
+        self.load({("SUB", "kWh"): {i: v for i, v in self.full().items() if i >= FIRST + 960}})
+        r = self.december()
+        self.assertEqual((r["final"], r["meters_partial"]), (False, 1))
+        self.assertEqual(r["meters"][0]["register_gap_kwh"], 0)
 
     def test_missing_boundary_reading_cannot_be_checked(self):
         self.load({("SUB", "kWh"): {i: v for i, v in self.full().items() if i != LAST}})

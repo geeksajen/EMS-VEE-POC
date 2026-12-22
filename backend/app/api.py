@@ -17,7 +17,7 @@ from .config import (
     SPIKE_RATIO,
 )
 from .database import SessionLocal, get_db
-from .models import BackfillConflict, DataImport, Meter, TelemetryAuditLog, TelemetryEffective, User
+from .models import BackfillConflict, DataImport, Meter, MonthClosing, TelemetryAuditLog, TelemetryEffective, User
 from .quality import (
     ALL_FLAGS,
     ANOMALY_FLAGS,
@@ -25,6 +25,7 @@ from .quality import (
     REASON_CODES,
     SYSTEM_REASON_CODES,
     AuditAction,
+    ClosingStatus,
     ConflictStatus,
     EditAction,
     MetricType,
@@ -94,6 +95,9 @@ def workspace(db: Session = Depends(get_db)):
         "demo": not imports,
         "open_conflicts": db.scalar(
             select(func.count()).select_from(BackfillConflict).where(BackfillConflict.status == ConflictStatus.OPEN.value)
+        ),
+        "pending_closings": db.scalar(
+            select(func.count()).select_from(MonthClosing).where(MonthClosing.status == ClosingStatus.SUBMITTED.value)
         ),
         "imports": [
             {"import_id": i.import_id, "created_at": i.created_at, "run_id": i.run_id,

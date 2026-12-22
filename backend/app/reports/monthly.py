@@ -61,7 +61,8 @@ class _Meter:
     estimated: int = 0
     edited: int = 0
     register_note: str | None = None  # why the register readings cannot be subtracted
-    last: dict[str, datetime] = field(default_factory=dict)  # metric -> latest interval
+    first: dict[str, datetime] = field(default_factory=dict)  # metric -> earliest interval
+    last: dict[str, datetime] = field(default_factory=dict)   # metric -> latest interval
     peak: tuple[float, datetime, str] | None = None
 
 
@@ -81,6 +82,7 @@ def monthly_report(db: Session, first: date) -> dict:
     )
     for t, mid, metric, value, status, code in rows:
         m = acc[mid]
+        m.first[metric] = min(t, m.first.get(metric, t))
         m.last[metric] = max(t, m.last.get(metric, t))
         for flag in ANOMALY_FLAGS:
             if code & flag:
@@ -126,7 +128,7 @@ def monthly_report(db: Session, first: date) -> dict:
             "peak_at": a.peak[1] if a.peak else None,
             "peak_status": a.peak[2] if a.peak else None,
             "coverage_pct": round(100 * a.usable[KWH if has_kwh else KW] / expected, 2),
-            "ends_early": min(a.last.values()) < end,
+            "partial": max(a.first.values()) > start + INTERVAL or min(a.last.values()) < end,
             "unresolved_points": a.unresolved.total(),
             "estimated_points": a.estimated, "edited_points": a.edited,
             "daily": [
@@ -141,12 +143,12 @@ def monthly_report(db: Session, first: date) -> dict:
         C.status == ConflictStatus.OPEN.value, C.time > start, C.time <= end))
     unresolved = sum(m["unresolved_points"] for m in out)
     ended = utcnow() >= end
-    ends_early = sum(m["ends_early"] for m in out)
+    partial = sum(m["partial"] for m in out)
     return {
         "month": f"{first:%Y-%m}", "generated_at": utcnow(), "timezone": "UTC+8", "expected_points": expected,
         # final = nothing in this month is still waiting for somebody
-        "final": bool(out) and ended and not ends_early and not unresolved and not open_conflicts,
-        "month_ended": ended, "meters_ending_early": ends_early, "unresolved_points": unresolved, "open_conflicts": open_conflicts,
+        "final": bool(out) and ended and not partial and not unresolved and not open_conflicts,
+        "month_ended": ended, "meters_partial": partial, "unresolved_points": unresolved, "open_conflicts": open_conflicts,
         "top_level": {
             "meters": [m["name"] for m in top],
             "kwh": round(sum(m["kwh"] for m in top), 3) if top else None,

@@ -95,6 +95,17 @@ class ConflictStatus(str, Enum):
     SUPERSEDED = "SUPERSEDED"  # a later import changed the reading again
 
 
+class ClosingStatus(str, Enum):
+    SUBMITTED = "SUBMITTED"  # waiting for a second person; data frozen
+    LOCKED = "LOCKED"        # approved; data frozen
+    REJECTED = "REJECTED"
+    WITHDRAWN = "WITHDRAWN"
+    REOPENED = "REOPENED"    # was locked, then unlocked by an admin
+
+
+ACTIVE_CLOSINGS = (ClosingStatus.SUBMITTED.value, ClosingStatus.LOCKED.value)
+
+
 class EditAction(str, Enum):
     ACCEPT_RAW = "ACCEPT_RAW"
     ESTIMATE_LINEAR = "ESTIMATE_LINEAR"

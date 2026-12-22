@@ -1,5 +1,6 @@
 import type {
   AuditRecord,
+  ClosingStep,
   Conflict,
   EditRequest,
   EditResult,
@@ -9,6 +10,7 @@ import type {
   Meter,
   MetricType,
   MonthlyReport,
+  ReportMonth,
   Role,
   SecurityEvent,
   TelemetrySeries,
@@ -84,9 +86,12 @@ export const api = {
   conflicts: (resolved: boolean) => request<{ total: number; items: Conflict[] }>(`/api/conflicts${qs({ resolved })}`),
   resolveConflicts: (conflict_ids: number[], decision: "KEEP" | "ADOPT", comment: string) =>
     post<{ resolved: number }>("/api/conflicts/resolve", { conflict_ids, decision, comment }),
-  reportMonths: () => request<string[]>("/api/reports/months"),
+  reportMonths: () => request<ReportMonth[]>("/api/reports/months"),
   monthlyReport: (month: string) => request<MonthlyReport>(`/api/reports/monthly${qs({ month })}`),
-  monthlyExcelUrl: (month: string) => `/api/reports/monthly.xlsx${qs({ month })}`,
+  monthlyExcelUrl: (month: string, closing_id?: number) => `/api/reports/monthly.xlsx${qs({ month, closing_id })}`,
+  submitMonth: (month: string, comment: string) => post<unknown>("/api/closings", { month, comment }),
+  advanceClosing: (closing_id: number, step: ClosingStep, comment: string) =>
+    post<unknown>(`/api/closings/${closing_id}/${step}`, { comment }),
   exportUrl: (p: { start: string; end: string; meter_id?: string; metric_type?: string }) =>
     `/api/export/telemetry.csv${qs(p)}`,
   kpi: (meter_id?: string) => request<Kpi>(`/api/kpi${qs({ meter_id })}`),

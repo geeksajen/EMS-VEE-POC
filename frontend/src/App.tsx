@@ -220,6 +220,9 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
               {v === "conflicts" && !!workspace?.open_conflicts && (
                 <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-xs font-semibold text-white">{workspace.open_conflicts.toLocaleString()}</span>
               )}
+              {v === "report" && !!workspace?.pending_closings && (
+                <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-xs font-semibold text-white" title="待審核的月結">{workspace.pending_closings}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -277,7 +280,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
       )}
 
       {view === "users" && isAdmin ? <UsersPage me={user} /> : view === "report" ? (
-        <ReportPage dark={dark} meters={meters} reasonLabels={reasonLabels} />
+        <ReportPage user={user} dark={dark} meters={meters} reasonLabels={reasonLabels} onClosing={refresh} />
       ) : view === "conflicts" ? (
         <ConflictsPage
           dark={dark}
