@@ -15,7 +15,7 @@ import urllib.request
 from datetime import timedelta
 from pathlib import Path
 
-os.environ["EMS_DATABASE_URL"] = "sqlite:///:memory:"
+os.environ["EMS_DATABASE_URL"] = os.getenv("EMS_TEST_DATABASE_URL", "sqlite:///:memory:")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import uvicorn  # noqa: E402

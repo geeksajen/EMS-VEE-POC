@@ -4,8 +4,8 @@ Designed with PostgreSQL / TimescaleDB in mind (see ../schema_postgres.sql):
 * every time column is UTC; `time` leads the natural key of time-series tables
   so they can become hypertables partitioned on `time`;
 * telemetry_raw and telemetry_audit_log are append-only. On SQLite this is
-  enforced with BEFORE UPDATE / BEFORE DELETE triggers (in PostgreSQL: REVOKE
-  UPDATE, DELETE + a trigger, the same idea);
+  enforced with BEFORE UPDATE / BEFORE DELETE triggers, on PostgreSQL also
+  against TRUNCATE;
 * telemetry_effective is the only mutable table (the "golden record"); every
   mutation bumps `version` and writes one audit row.
 """
@@ -35,22 +35,27 @@ from .database import Base
 
 
 class UTCDateTime(TypeDecorator):
-    """Stores naive UTC (SQLite has no tz type) and always returns aware UTC."""
+    """Always returns aware UTC. PostgreSQL stores TIMESTAMPTZ; SQLite has no tz
+    type and stores naive UTC."""
 
     impl = DateTime
     cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        return dialect.type_descriptor(DateTime(timezone=dialect.name == "postgresql"))
 
     def process_bind_param(self, value, dialect):
         if value is None:
             return None
         if value.tzinfo is None:
-            return value
-        return value.astimezone(timezone.utc).replace(tzinfo=None)
+            value = value.replace(tzinfo=timezone.utc)
+        value = value.astimezone(timezone.utc)
+        return value if dialect.name == "postgresql" else value.replace(tzinfo=None)
 
     def process_result_value(self, value, dialect):
         if value is None:
             return None
-        return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 def utcnow() -> datetime:
@@ -221,8 +226,8 @@ VEE_TABLES = [
 ]
 
 
-# ---- Immutability guards (SQLite) -------------------------------------------
-def _immutable_triggers(table: str) -> list[DDL]:
+# ---- Immutability guards ------------------------------------------------------
+def _sqlite_triggers(table: str) -> list[DDL]:
     return [
         DDL(
             f"CREATE TRIGGER IF NOT EXISTS trg_{table}_no_update BEFORE UPDATE ON {table} "
@@ -235,6 +240,22 @@ def _immutable_triggers(table: str) -> list[DDL]:
     ]
 
 
+def _postgres_triggers(table: str) -> list[DDL]:
+    # "%%" because DDL() applies %-formatting; the function body needs a literal %
+    return [
+        DDL(
+            "CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ "
+            "BEGIN RAISE EXCEPTION '%% is append-only: %% not allowed', TG_TABLE_NAME, TG_OP; END $$"
+        ),
+        DDL(
+            f"CREATE TRIGGER trg_{table}_immutable BEFORE UPDATE OR DELETE OR TRUNCATE ON {table} "
+            "FOR EACH STATEMENT EXECUTE FUNCTION forbid_mutation()"
+        ),
+    ]
+
+
 for _model in (TelemetryRaw, TelemetryAuditLog, SecurityLog):
-    for _ddl in _immutable_triggers(_model.__tablename__):
+    for _ddl in _sqlite_triggers(_model.__tablename__):
         event.listen(_model.__table__, "after_create", _ddl.execute_if(dialect="sqlite"))
+    for _ddl in _postgres_triggers(_model.__tablename__):
+        event.listen(_model.__table__, "after_create", _ddl.execute_if(dialect="postgresql"))

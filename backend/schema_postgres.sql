@@ -1,5 +1,6 @@
 -- Reference DDL: the same schema on PostgreSQL + TimescaleDB.
--- The POC runs on SQLite (app/models.py) but follows these conventions 1:1.
+-- Not executed by the app: on plain PostgreSQL the tables and append-only triggers
+-- are created from app/models.py at startup. Use this when moving to TimescaleDB.
 
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 

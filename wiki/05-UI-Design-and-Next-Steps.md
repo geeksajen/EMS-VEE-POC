@@ -463,8 +463,8 @@ GROUP BY bucket, meter_id;
 
 > [!WARNING]
 > **遷移時的注意事項**
-> - **時區**：`UTCDateTime` 寫入的是「不帶時區的 UTC」。若資料表欄位是 `TIMESTAMPTZ`，PostgreSQL 會用連線的 `TimeZone` 設定解讀不帶時區的值。務必把連線時區設為 UTC，或改用帶時區的欄位型別。
-> - **不可變 trigger**：`models.py` 的 trigger 只在 SQLite 建立（`execute_if(dialect="sqlite")`），PostgreSQL 必須執行 `schema_postgres.sql` 中的 `forbid_mutation()` 與 `REVOKE`。
+> - **時區**：已處理。`UTCDateTime` 在 PostgreSQL 使用 `TIMESTAMPTZ` 並寫入帶時區的 UTC，不受連線時區影響。
+> - **不可變 trigger**：`models.py` 在 SQLite 與 PostgreSQL 都會建立 trigger；PostgreSQL 另外擋下 `TRUNCATE`。改用獨立的應用程式帳號時，再加上 `schema_postgres.sql` 的 `REVOKE`。
 > - **型別對應**：PostgreSQL 版使用 `ENUM`（`vee_status`、`audit_action`），ORM 端是字串欄位，需實測寫入是否相容。
 > - **延遲資料與壓縮**：補傳資料若落在已壓縮的 chunk，寫入成本較高。一個自然的搭配是「**關帳後才壓縮**」：關帳前資料還會變動，關帳後才進入壓縮。
 

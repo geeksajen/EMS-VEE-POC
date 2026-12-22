@@ -183,7 +183,14 @@ python manage_users.py reset-password admin
 
 # (backend/) 測試
 python -m unittest discover -s tests -v
+
+# (backend/) 在 PostgreSQL 上跑同一套測試（會清空該資料庫，請用專用的測試資料庫）
+EMS_TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost/ems_test python -m unittest discover -s tests
 ```
+
+## 部署（Docker + PostgreSQL）
+
+本機開發使用 SQLite。要給別人試用時，用 `docker compose up -d --build` 啟動 PostgreSQL、後端與前端（含自動 HTTPS），步驟、備份與還原見 [deploy/README.md](deploy/README.md)。
 
 ## 建議試用流程
 1. 開啟後頂部 KPI 顯示 **7 件待處理異常**、完整率 98.71%。
@@ -274,6 +281,7 @@ python -m unittest discover -s tests -v
 
 ## POC 的已知簡化
 - 加入登入機制之前的稽核紀錄，操作人是當時自行填寫的，無法驗證身分。
+- 沒有資料庫結構遷移工具；正式存放客戶資料後，變更既有資料表的欄位前需要先加入。
 - 沒有四眼覆核（重大修改需第二人核准）、忘記密碼信件或單一登入。
 - 登入失敗次數記在單一程序的記憶體中，多程序部署時各自計算。
 - 推估斷線區間不做「能量守恆」分攤（恢復後的累積電量並未按比例回填到缺值區間）。

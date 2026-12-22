@@ -12,6 +12,7 @@ engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
     future=True,
+    pool_pre_ping=not DATABASE_URL.startswith("sqlite"),  # survive a database restart
     # an in-memory database (tests) exists per connection, so all threads must share one
     **({"poolclass": StaticPool} if ":memory:" in DATABASE_URL else {}),
 )
