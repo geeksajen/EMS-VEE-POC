@@ -9,6 +9,7 @@ import type {
   MetricType,
   TelemetrySeries,
   VeeStatus,
+  Workspace,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -45,6 +46,7 @@ function qs(params: Record<string, string | number | boolean | string[] | undefi
 export const api = {
   meta: () => request<Meta>("/api/meta"),
   meters: () => request<Meter[]>("/api/meters"),
+  workspace: () => request<Workspace>("/api/workspace"),
   kpi: (meter_id?: string) => request<Kpi>(`/api/kpi${qs({ meter_id })}`),
   exceptions: (p: { meter_id?: string; metric_type?: string; anomaly?: string; status?: VeeStatus[] }) =>
     request<ExceptionEvent[]>(`/api/exceptions${qs(p)}`),
@@ -59,6 +61,6 @@ export const api = {
       "/api/vee/estimate",
       { method: "POST", body: "{}" },
     ),
-  reset: (auto_estimate: boolean) =>
-    request<{ seed: { raw_rows: number } }>(`/api/admin/reset${qs({ auto_estimate })}`, { method: "POST" }),
+  reset: (auto_estimate: boolean, force: boolean) =>
+    request<{ seed: { raw_rows: number } }>(`/api/admin/reset${qs({ auto_estimate, force })}`, { method: "POST" }),
 };

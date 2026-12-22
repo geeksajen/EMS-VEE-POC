@@ -65,6 +65,7 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   ESTIMATE_AUTO: "系統自動推估",
   MANUAL_EDIT: "人工編輯",
   MANUAL_ACCEPT: "人工核准",
+  BACKFILL: "補傳資料更新",
 };
 
 /** Suggested reason code per anomaly – shown as a hint, never pre-selected. */

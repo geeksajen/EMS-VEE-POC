@@ -39,7 +39,7 @@
 
 ## 資料體檢（Health Check）
 
-頂部切換到「資料體檢」分頁：上傳從 EMS 匯出的讀值 CSV（可附電錶主檔），系統用同一套 VEE 驗證規則做**唯讀診斷**，不會寫入 VEE 資料表。
+頂部切換到「資料體檢」分頁：上傳從 EMS 匯出的讀值 CSV（可附電錶主檔），系統用同一套 VEE 驗證規則做**唯讀診斷**。看完結果後，可以再按「匯入 VEE」把同一份資料放進覆核後台。
 
 - **電錶評分**：每顆錶、每個指標的到達率、可用率、最長斷線，評為 ● 健康 / ◆ 注意 / ▲ 異常，並列出原因。
 - **每日異常熱力圖**：電錶 × 日期，一眼看出哪顆錶、哪幾天有問題。
@@ -81,6 +81,19 @@ timestamp,meter_id,metric_type,value
 meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 ```
 
+### 匯入 VEE 覆核
+
+![體檢後匯入 VEE](docs/screenshots/08-import-vee.png)
+
+在體檢結果頂部按「匯入 VEE」並填寫操作人員，同一份 CSV 會寫入 `telemetry_raw` 並立即驗證，之後就能在「VEE 覆核」處理異常。
+
+- **第一次匯入會清除模擬資料**（含模擬資料上的編輯與稽核紀錄），畫面會先請你確認；之後的匯入都是累加。
+- **相同的讀值會略過**，重複匯入同一個檔案不會改變任何資料。
+- **補傳資料**：補到的缺值會取代「未解決」與「系統自動推估」的值，並寫入稽核（`AUTO_BACKFILL`）。人工編輯過、或原本就正常的值不會被覆蓋，只會回報不一致的筆數。
+- **沒有電錶主檔也能匯入**，但沒有額定功率的電錶會略過「超過額定」檢查。
+- 體檢時上傳的 CSV 會壓縮保存在 `healthcheck_sources`，刪除該筆體檢紀錄時一併刪除。舊版建立的體檢紀錄沒有保存檔案，需重新上傳才能匯入。
+- 有匯入資料時，「重置 Mock 資料」會額外警告；API 需帶 `force=true` 才會刪除。
+
 ## 官方網站
 
 線上版：**https://geeksajen.github.io/EMS-VEE-POC/**
@@ -112,7 +125,7 @@ ems-vee-poc/
 │   │       ├── editing.py        E：核准原始值、重新推估、手動覆寫 / 係數
 │   │       ├── ledger.py         唯一寫入 golden record 的路徑（版本 +1、寫稽核）
 │   │       └── reporting.py      KPI、異常佇列
-│   ├── tests/test_vee.py         端到端測試
+│   ├── tests/                    VEE、體檢與匯入測試
 │   └── data/ems_vee.db           SQLite 檔（自動產生）
 └── frontend/                     React + TypeScript + Vite + Tailwind v4 + ECharts
     └── src/
@@ -168,7 +181,8 @@ python -m unittest discover -s tests -v
 | `telemetry_raw` | **唯寫不可變** | 原樣保存收到的讀值（kWh 為累積電度暫存器）。SQLite `BEFORE UPDATE/DELETE` trigger 擋下任何修改；重送資料以新的 `ingested_at` 追加，最新一筆生效。 |
 | `telemetry_effective` | Golden Record | 每個 (電錶, 指標, 15 分鐘) 恰好一列，**包含沒收到資料的區間**。`FAILED_UNRESOLVED` 時 `value = NULL`，可疑值絕不冒充可用資料。每次變更 `version + 1`。 |
 | `telemetry_audit_log` | **唯寫不可變** | 每一次對 effective 的變更寫一列（舊值/新值/舊狀態/新狀態/reason/comment/actor/version），同一次操作共用 `batch_id`。 |
-| `meters` | 主檔 | `max_rated_kw`、`is_main_meter`、`parent_meter_id`、`ct_ratio`。 |
+| `data_imports` | 匯入紀錄 | 每次 CSV 匯入一列：來源、操作人員、結果統計。沒有任何紀錄時代表目前是模擬資料。 |
+| `meters` | 主檔 | `max_rated_kw`（可為空，代表額定未知）、`is_main_meter`、`parent_meter_id`、`ct_ratio`。 |
 
 所有時間以 UTC 儲存；負載曲線與平日/假日判斷用站點當地時間（+08:00）。主鍵以 `time` 為首、便於轉成 TimescaleDB hypertable——見 [backend/schema_postgres.sql](backend/schema_postgres.sql)。
 
@@ -219,7 +233,9 @@ python -m unittest discover -s tests -v
 | POST | `/api/vee/validate` | 執行驗證（增量） |
 | POST | `/api/vee/estimate` | 自動推估所有未解決區間 |
 | POST | `/api/edits` | 人工編輯（`ACCEPT_RAW` / `ESTIMATE_LINEAR` / `ESTIMATE_LIKE_DAY` / `MANUAL_OVERRIDE`），`reason_code` + `comment` 必填 |
-| POST | `/api/admin/reset?auto_estimate=false` | 清空並重新產生 Mock 資料 + 驗證 |
+| GET | `/api/workspace` | 目前是模擬資料或匯入資料，以及匯入紀錄 |
+| POST | `/api/healthcheck/runs/{run_id}/import` | 把體檢過的 CSV 匯入 VEE 並驗證；目前是模擬資料時需帶 `replace_demo: true` |
+| POST | `/api/admin/reset?auto_estimate=false&force=false` | 清空並重新產生 Mock 資料 + 驗證；有匯入資料時需帶 `force=true` |
 
 `POST /api/edits` 範例：
 ```json
@@ -234,5 +250,7 @@ python -m unittest discover -s tests -v
 ## POC 的已知簡化
 - 沒有登入機制：`actor_id` 由前端輸入（存在 localStorage）。
 - 推估斷線區間不做「能量守恆」分攤（恢復後的累積電量並未按比例回填到缺值區間）。
-- 驗證只處理新區間；若要對已存在區間套用新規則，需先 reset。
+- 「執行驗證」只處理新區間；已存在的區間只有在匯入涵蓋該電錶的資料時才會重新驗證。
+- 匯入時與既有正常值或人工編輯不一致的區間，目前只回報筆數，還沒有獨立的覆核佇列。
+- 平日/假日判斷固定使用 UTC+8，匯入其他時區的資料時會提出警告。
 - 同類日只用資料內 7 天，無假日行事曆。

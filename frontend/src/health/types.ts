@@ -83,7 +83,25 @@ export interface Summary {
   has_meter_master: boolean;
 }
 
+export interface ImportResult {
+  import_id: string;
+  created_at: string;
+  meters: number;
+  new_meters: number;
+  raw_added: number;
+  raw_unchanged: number;
+  inserted: number;
+  flagged: number;
+  backfilled: number;
+  conflicts: number;
+  demo_replaced: boolean;
+  warnings: string[];
+}
+
 export interface HcRun {
+  /** false for empty runs and for runs saved before the CSV was kept */
+  importable: boolean;
+  imported_at: string | null;
   run_id: string;
   created_at: string;
   source_name: string;

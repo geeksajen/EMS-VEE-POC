@@ -13,7 +13,7 @@ class MeterOut(BaseModel):
     meter_id: str
     name: str
     site: str
-    max_rated_kw: float
+    max_rated_kw: float | None
     is_main_meter: bool
     parent_meter_id: str | None
     ct_ratio: float

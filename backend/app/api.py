@@ -15,7 +15,7 @@ from .config import (
     SPIKE_RATIO,
 )
 from .database import SessionLocal, get_db
-from .models import Meter, TelemetryAuditLog, TelemetryEffective
+from .models import DataImport, Meter, TelemetryAuditLog, TelemetryEffective
 from .quality import (
     ALL_FLAGS,
     ANOMALY_FLAGS,
@@ -80,6 +80,20 @@ def meta():
 @router.get("/meters", response_model=list[MeterOut])
 def list_meters(db: Session = Depends(get_db)):
     return list(db.scalars(select(Meter).order_by(Meter.is_main_meter.desc(), Meter.meter_id)))
+
+
+@router.get("/workspace")
+def workspace(db: Session = Depends(get_db)):
+    """What the VEE tables currently hold: generated demo data or imported data."""
+    imports = list(db.scalars(select(DataImport).order_by(DataImport.created_at.desc())))
+    return {
+        "demo": not imports,
+        "imports": [
+            {"import_id": i.import_id, "created_at": i.created_at, "run_id": i.run_id,
+             "source_name": i.source_name, "actor_id": i.actor_id, "result": i.result}
+            for i in imports
+        ],
+    }
 
 
 @router.get("/kpi", response_model=KpiOut)
@@ -184,10 +198,15 @@ def edit(req: EditRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/admin/reset")
-def reset(auto_estimate: bool = False, rng_seed: int = 42):
-    """Wipe everything, regenerate mock data, run validation (and optionally estimation)."""
+def reset(auto_estimate: bool = False, rng_seed: int = 42, force: bool = False, db: Session = Depends(get_db)):
+    """Wipe everything, regenerate mock data, run validation (and optionally estimation).
+    Refuses to wipe imported data (and its audit trail) unless `force` is set."""
     from seed_data import reset_database, seed
 
+    has_imports = db.scalar(select(DataImport).limit(1)) is not None
+    db.close()
+    if has_imports and not force:
+        raise HTTPException(409, "目前是匯入的資料，重置會永久刪除原始資料與稽核紀錄；確定要刪除請帶 force=true")
     reset_database()
     with SessionLocal() as db:
         seeded = seed(db, rng_seed=rng_seed)

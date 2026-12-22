@@ -23,6 +23,7 @@ from sqlalchemy import (
     JSON,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     TypeDecorator,
@@ -62,7 +63,8 @@ class Meter(Base):
     meter_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     name: Mapped[str] = mapped_column(String(128))
     site: Mapped[str] = mapped_column(String(64), default="HQ")
-    max_rated_kw: Mapped[float] = mapped_column(Float)
+    # NULL = rating unknown (no meter master supplied): range checks are skipped
+    max_rated_kw: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_main_meter: Mapped[bool] = mapped_column(Boolean, default=False)
     parent_meter_id: Mapped[str | None] = mapped_column(
         String(64), ForeignKey("meters.meter_id"), nullable=True
@@ -148,7 +150,37 @@ class HealthCheckRun(Base):
     result: Mapped[dict] = mapped_column(JSON)
 
 
-VEE_TABLES = [Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__]
+class HealthCheckSource(Base):
+    """The uploaded CSV files of a health check (gzip), so a run can later be
+    imported into VEE exactly as it was diagnosed. Deleted with its run."""
+
+    __tablename__ = "healthcheck_sources"
+
+    run_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("healthcheck_runs.run_id", ondelete="CASCADE"), primary_key=True
+    )
+    readings_gz: Mapped[bytes] = mapped_column(LargeBinary)
+    meters_gz: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+
+
+class DataImport(Base):
+    """One row per CSV import into the VEE workspace. While this table is empty
+    the workspace only holds generated demo data."""
+
+    __tablename__ = "data_imports"
+
+    import_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    run_id: Mapped[str] = mapped_column(String(36), index=True)  # no FK: survives deletion of the run
+    source_name: Mapped[str] = mapped_column(String(255))
+    actor_id: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict] = mapped_column(JSON)
+
+
+VEE_TABLES = [
+    Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__,
+    DataImport.__table__,
+]
 
 
 # ---- Immutability guards (SQLite) -------------------------------------------

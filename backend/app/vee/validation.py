@@ -10,14 +10,18 @@ Rules (per series, on VEE units):
 
 Validation is incremental and idempotent: only grid points that have no
 effective row yet are inserted, so human edits are never overwritten by a
-re-run. A point with any anomaly bit becomes FAILED_UNRESOLVED with value NULL
+re-run. Late data arriving through an import is handled separately, see
+`validate_imported_series`. A point with any anomaly bit becomes FAILED_UNRESOLVED with value NULL
 (a suspect reading must never masquerade as usable data in the golden record).
 """
 from __future__ import annotations
 
+import math
+import uuid
+from datetime import datetime
 from statistics import median
 
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
 from ..config import (
@@ -25,10 +29,12 @@ from ..config import (
     KWH_RANGE_TOLERANCE,
     SPIKE_LOOKBACK_INTERVALS,
     SPIKE_RATIO,
+    SYSTEM_ACTOR,
 )
-from ..models import Meter, TelemetryEffective, utcnow
-from ..quality import MetricType, Quality, VeeStatus
-from .series import RawPoint, derive_raw_series, global_end, series_keys
+from ..models import Meter, TelemetryAuditLog, TelemetryEffective, utcnow
+from ..quality import ANOMALY_MASK, PROVENANCE_MASK, AuditAction, MetricType, Quality, VeeStatus
+from .ledger import VALUE_EPS, apply_change
+from .series import RawPoint, derive_raw_series, global_end, load_effective, series_keys
 
 EPS = 1e-9
 
@@ -89,43 +95,126 @@ def evaluate(points: list[RawPoint], metric_type: str, rated_kw: float) -> list[
     return codes
 
 
+def rating(meter: Meter) -> float:
+    return meter.max_rated_kw if meter.max_rated_kw else math.inf
+
+
 def run_validation(db: Session) -> dict:
     end = global_end(db)
     if end is None:
         return {"series": 0, "inserted": 0, "flagged": 0}
     meters = {m.meter_id: m for m in db.scalars(select(Meter))}
     inserted = flagged = 0
-    now = utcnow()
     keys = series_keys(db)
     for meter_id, metric_type in keys:
-        meter = meters[meter_id]
         points = derive_raw_series(db, meter_id, metric_type, end)
-        codes = evaluate(points, metric_type, meter.max_rated_kw)
-        existing = set(
-            db.scalars(
-                select(TelemetryEffective.time).where(
-                    TelemetryEffective.meter_id == meter_id,
-                    TelemetryEffective.metric_type == metric_type,
-                )
-            )
-        )
-        for p, code in zip(points, codes):
-            if p.time in existing:
-                continue
-            bad = code != 0
-            db.add(
-                TelemetryEffective(
-                    time=p.time,
-                    meter_id=meter_id,
-                    metric_type=metric_type,
-                    value=None if bad else p.value,
-                    vee_status=(VeeStatus.FAILED_UNRESOLVED if bad else VeeStatus.RAW_VALID).value,
-                    quality_code=int(code),
-                    version=1,
-                    updated_at=now,
-                )
-            )
-            inserted += 1
-            flagged += int(bad)
+        codes = evaluate(points, metric_type, rating(meters[meter_id]))
+        n, bad = _insert_new(db, meter_id, metric_type, points, codes)
+        inserted += n
+        flagged += bad
     db.flush()
     return {"series": len(keys), "inserted": inserted, "flagged": flagged}
+
+
+def _insert_new(
+    db: Session, meter_id: str, metric_type: str, points: list[RawPoint], codes: list[int]
+) -> tuple[int, int]:
+    """Create effective rows for grid points that have none. Returns (inserted, flagged)."""
+    existing = set(
+        db.scalars(
+            select(TelemetryEffective.time).where(
+                TelemetryEffective.meter_id == meter_id,
+                TelemetryEffective.metric_type == metric_type,
+            )
+        )
+    )
+    now = utcnow()
+    rows = [
+        dict(
+            time=p.time,
+            meter_id=meter_id,
+            metric_type=metric_type,
+            value=None if code else p.value,
+            vee_status=(VeeStatus.FAILED_UNRESOLVED if code else VeeStatus.RAW_VALID).value,
+            quality_code=int(code),
+            version=1,
+            updated_at=now,
+        )
+        for p, code in zip(points, codes)
+        if p.time not in existing
+    ]
+    if rows:
+        db.execute(insert(TelemetryEffective), rows)
+    return len(rows), sum(1 for r in rows if r["quality_code"])
+
+
+def validate_imported_series(
+    db: Session, meter_id: str, metric_type: str, file_end: datetime, source: str
+) -> dict:
+    """Validate one series right after new raw rows were appended to it.
+
+    New intervals are inserted as usual. Existing intervals are re-evaluated,
+    because late data can fill a gap (and, for a register, also corrects the
+    delta right after that gap):
+
+      unresolved / auto-estimated, now valid   -> replaced by the reading (AUTO_BACKFILL)
+      unresolved / auto-estimated, still bad   -> only the anomaly bits are refreshed
+      decided by a person, or already valid    -> never overwritten; counted in
+                                                  `conflicts` when the raw data disagrees
+
+    The grid ends at the end of the imported file (or of this series, if
+    later), not at the global end: a file that covers only some meters must not
+    make the others look disconnected.
+    """
+    points = derive_raw_series(db, meter_id, metric_type)
+    last = max((p.time for p in points if p.value is not None or p.register is not None), default=file_end)
+    end = max(file_end, last)
+    points = derive_raw_series(db, meter_id, metric_type, end)
+    codes = evaluate(points, metric_type, rating(db.get(Meter, meter_id)))
+
+    rows = load_effective(db, meter_id, metric_type)
+    inserted, flagged = _insert_new(db, meter_id, metric_type, points, codes)
+    stats = {"inserted": inserted, "flagged": flagged, "backfilled": 0, "conflicts": 0}
+    if not rows:
+        return stats
+
+    manual = set(
+        db.scalars(
+            select(TelemetryAuditLog.target_time).where(
+                TelemetryAuditLog.meter_id == meter_id,
+                TelemetryAuditLog.metric_type == metric_type,
+                TelemetryAuditLog.action_type.in_(
+                    [AuditAction.MANUAL_EDIT.value, AuditAction.MANUAL_ACCEPT.value]
+                ),
+            )
+        )
+    )
+    fresh = {p.time: (p.value, int(code)) for p, code in zip(points, codes)}
+    batch, now = str(uuid.uuid4()), utcnow()
+    for row in rows:
+        if row.time not in fresh:
+            continue
+        value, code = fresh[row.time]
+        known = row.quality_code & ANOMALY_MASK
+        if row.time in manual or row.vee_status == VeeStatus.RAW_VALID.value:
+            # A person's value legitimately differs from raw, so only new
+            # findings count there; an untouched valid value must match raw.
+            changed = code != known
+            if row.time not in manual and value is not None and row.value is not None:
+                changed = changed or abs(value - row.value) > VALUE_EPS
+            stats["conflicts"] += int(changed)
+            continue
+        if code == 0:
+            new_value, status, quality = value, VeeStatus.RAW_VALID, 0
+        elif code != known:
+            new_value, status = row.value, VeeStatus(row.vee_status)
+            quality = (row.quality_code & PROVENANCE_MASK) | code
+        else:
+            continue
+        audit = apply_change(
+            db, row, new_value=new_value, new_status=status, quality_code=quality,
+            action=AuditAction.BACKFILL, reason_code="AUTO_BACKFILL",
+            comment=f"補傳資料後重新驗證；來源 {source}", actor_id=SYSTEM_ACTOR, batch_id=batch, now=now,
+        )
+        stats["backfilled"] += int(audit is not None and code == 0)
+    return stats

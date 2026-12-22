@@ -4,13 +4,13 @@
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 
 CREATE TYPE vee_status   AS ENUM ('RAW_VALID', 'ESTIMATED', 'EDITED', 'FAILED_UNRESOLVED');
-CREATE TYPE audit_action AS ENUM ('ESTIMATE_AUTO', 'MANUAL_EDIT', 'MANUAL_ACCEPT');
+CREATE TYPE audit_action AS ENUM ('ESTIMATE_AUTO', 'MANUAL_EDIT', 'MANUAL_ACCEPT', 'BACKFILL');
 
 CREATE TABLE meters (
     meter_id        TEXT PRIMARY KEY,
     name            TEXT NOT NULL,
     site            TEXT NOT NULL DEFAULT 'HQ',
-    max_rated_kw    DOUBLE PRECISION NOT NULL CHECK (max_rated_kw > 0),
+    max_rated_kw    DOUBLE PRECISION CHECK (max_rated_kw > 0),  -- NULL = rating unknown
     is_main_meter   BOOLEAN NOT NULL DEFAULT FALSE,
     parent_meter_id TEXT REFERENCES meters(meter_id),
     ct_ratio        DOUBLE PRECISION NOT NULL DEFAULT 1,

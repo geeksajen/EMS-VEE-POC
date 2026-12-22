@@ -1,16 +1,18 @@
 from __future__ import annotations
 
+import gzip
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import HealthCheckRun, utcnow
+from ..models import DataImport, HealthCheckRun, HealthCheckSource, utcnow
 from .analyze import analyze
+from .importer import DemoDataPresent, NothingToImport, import_readings
 from .parser import parse_meters, parse_readings
 from .sample import generate
 
@@ -37,12 +39,24 @@ def _run(db: Session, source: str, readings: str, meters_csv: str | None, tz: in
         summary=result.get("summary", {}), result=result,
     )
     db.add(run)
+    db.flush()
+    db.add(HealthCheckSource(
+        run_id=run_id,
+        readings_gz=gzip.compress(readings.encode("utf-8"), compresslevel=5),
+        meters_gz=gzip.compress(meters_csv.encode("utf-8")) if meters_csv and meters_csv.strip() else None,
+    ))
     db.commit()
-    return _full(run)
+    return _full(db, run)
 
 
-def _full(run: HealthCheckRun) -> dict:
-    return {"run_id": run.run_id, "created_at": run.created_at, "source_name": run.source_name,
+def _full(db: Session, run: HealthCheckRun) -> dict:
+    has_source = db.scalar(select(HealthCheckSource.run_id).where(HealthCheckSource.run_id == run.run_id)) is not None
+    last_import = db.scalar(
+        select(DataImport.created_at).where(DataImport.run_id == run.run_id)
+        .order_by(DataImport.created_at.desc()).limit(1)
+    )
+    return {"importable": has_source and not run.result.get("empty", True), "imported_at": last_import,
+            "run_id": run.run_id, "created_at": run.created_at, "source_name": run.source_name,
             "params": run.params, **run.result}
 
 
@@ -70,7 +84,40 @@ def get_run(run_id: str, db: Session = Depends(get_db)):
     run = db.get(HealthCheckRun, run_id)
     if run is None:
         raise HTTPException(404, "health check run not found")
-    return _full(run)
+    return _full(db, run)
+
+
+class ImportRequest(BaseModel):
+    actor_id: str = Field(..., min_length=1, max_length=64)
+    replace_demo: bool = Field(False, description="allow the generated demo data to be removed")
+
+
+@router.post("/runs/{run_id}/import")
+def import_run(run_id: str, req: ImportRequest, db: Session = Depends(get_db)):
+    """Load the CSV of a health check into the VEE tables and validate it there."""
+    run = db.get(HealthCheckRun, run_id)
+    if run is None:
+        raise HTTPException(404, "health check run not found")
+    source = db.get(HealthCheckSource, run_id)
+    if source is None:
+        raise HTTPException(409, "這筆體檢是舊版建立的，沒有保存原始檔案；請重新上傳 CSV 體檢後再匯入")
+    actor = req.actor_id.strip()
+    if not actor:
+        raise HTTPException(422, "請填寫操作人員")
+    try:
+        return import_readings(
+            db, run_id=run_id, source_name=run.source_name, actor_id=actor,
+            readings=gzip.decompress(source.readings_gz).decode("utf-8"),
+            meters_csv=gzip.decompress(source.meters_gz).decode("utf-8") if source.meters_gz else None,
+            tz_offset_minutes=run.params["tz_offset_minutes"], replace_demo=req.replace_demo,
+        )
+    except DemoDataPresent as e:
+        raise HTTPException(409, str(e)) from e
+    except NothingToImport as e:
+        raise HTTPException(422, str(e)) from e
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.delete("/runs/{run_id}")
@@ -78,6 +125,7 @@ def delete_run(run_id: str, db: Session = Depends(get_db)):
     run = db.get(HealthCheckRun, run_id)
     if run is None:
         raise HTTPException(404, "health check run not found")
+    db.execute(delete(HealthCheckSource).where(HealthCheckSource.run_id == run_id))
     db.delete(run)
     db.commit()
     return {"deleted": run_id}

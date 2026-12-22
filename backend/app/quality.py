@@ -84,6 +84,7 @@ class AuditAction(str, Enum):
     ESTIMATE_AUTO = "ESTIMATE_AUTO"
     MANUAL_EDIT = "MANUAL_EDIT"
     MANUAL_ACCEPT = "MANUAL_ACCEPT"
+    BACKFILL = "BACKFILL"
 
 
 class EditAction(str, Enum):
@@ -108,4 +109,5 @@ REASON_CODES = {
 SYSTEM_REASON_CODES = {
     "AUTO_LINEAR": "系統自動：線性內插",
     "AUTO_LIKE_DAY": "系統自動：同類日平均",
+    "AUTO_BACKFILL": "系統自動：補傳資料重新驗證",
 }
