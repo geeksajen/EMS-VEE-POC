@@ -59,7 +59,7 @@ def import_readings(
     frozen = frozen_months(db)  # before `now`: readings that miss a closing must be stamped after it
     now, import_id = utcnow(), str(uuid.uuid4())
     file_end = max(t for s in parsed.series.values() for t in s)
-    stats = {"raw_added": 0, "raw_unchanged": 0, "inserted": 0, "flagged": 0, "backfilled": 0, "conflicts": 0}
+    stats = {"raw_added": 0, "raw_unchanged": 0, "inserted": 0, "flagged": 0, "backfilled": 0, "conflicts": 0, "reopened": 0}
     in_frozen = 0
     for (meter_id, metric), series in sorted(parsed.series.items()):
         stored = load_raw_latest(db, meter_id, metric)
@@ -81,6 +81,8 @@ def import_readings(
 
     if stats["conflicts"]:
         warnings.append(f"{stats['conflicts']} 個既有區間與新資料不一致，已先保留原本的值，請到「補傳比對」決定")
+    if stats["reopened"]:
+        warnings.append(f"{stats['reopened']} 個分攤過的區間因斷線範圍改變而重新開放，請再執行一次自動推估")
     if in_frozen:
         warnings.append(f"{in_frozen:,} 筆新讀值屬於已月結或審核中的月份：已保存，但不會改變月結的數字；解鎖後請重新執行驗證")
     result = {

@@ -26,6 +26,7 @@ class Quality(IntFlag):
     MANUAL_OVERRIDE = 0x0400
     MANUAL_ACCEPT = 0x0800
     MANUAL_SCALED = 0x1000
+    EST_ALLOCATED = 0x2000    # share of the energy the register counted over an outage
 
 
 ANOMALY_MASK = 0x00FF
@@ -41,6 +42,7 @@ ANOMALY_FLAGS = [
 ALL_FLAGS = ANOMALY_FLAGS + [
     Quality.EST_LINEAR,
     Quality.EST_LIKE_DAY,
+    Quality.EST_ALLOCATED,
     Quality.MANUAL_OVERRIDE,
     Quality.MANUAL_ACCEPT,
     Quality.MANUAL_SCALED,
@@ -54,6 +56,7 @@ FLAG_LABELS = {
     "OUT_OF_RANGE": "超過額定值",
     "EST_LINEAR": "線性內插",
     "EST_LIKE_DAY": "同類日平均",
+    "EST_ALLOCATED": "依電錶總量分攤",
     "MANUAL_OVERRIDE": "手動覆寫",
     "MANUAL_ACCEPT": "人工核准原始值",
     "MANUAL_SCALED": "係數調整",
@@ -110,6 +113,7 @@ class EditAction(str, Enum):
     ACCEPT_RAW = "ACCEPT_RAW"
     ESTIMATE_LINEAR = "ESTIMATE_LINEAR"
     ESTIMATE_LIKE_DAY = "ESTIMATE_LIKE_DAY"
+    ESTIMATE_ALLOCATE = "ESTIMATE_ALLOCATE"
     MANUAL_OVERRIDE = "MANUAL_OVERRIDE"
 
 
@@ -128,6 +132,7 @@ REASON_CODES = {
 SYSTEM_REASON_CODES = {
     "AUTO_LINEAR": "系統自動：線性內插",
     "AUTO_LIKE_DAY": "系統自動：同類日平均",
+    "AUTO_ALLOCATED": "系統自動：依電錶總量分攤",
     "AUTO_BACKFILL": "系統自動：補傳資料重新驗證",
     "BACKFILL_ADOPTED": "比對後採用補傳資料",
 }

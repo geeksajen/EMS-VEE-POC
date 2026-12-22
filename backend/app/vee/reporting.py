@@ -12,7 +12,7 @@ from ..quality import Quality, VeeStatus, anomaly_names, decode
 from ..schemas import ExceptionEvent, KpiOut
 
 QUEUE_STATUSES = (VeeStatus.FAILED_UNRESOLVED.value, VeeStatus.ESTIMATED.value)
-METHOD_FLAGS = ("EST_LINEAR", "EST_LIKE_DAY", "MANUAL_OVERRIDE", "MANUAL_SCALED", "MANUAL_ACCEPT")
+METHOD_FLAGS = ("EST_LINEAR", "EST_LIKE_DAY", "EST_ALLOCATED", "MANUAL_OVERRIDE", "MANUAL_SCALED", "MANUAL_ACCEPT")
 
 
 def _filtered(stmt, meter_id: str | None, metric_type: str | None):

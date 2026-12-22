@@ -1,5 +1,7 @@
 """Estimation: fill FAILED_UNRESOLVED intervals.
 
+* kWh outages whose total the register knows -> that total, spread over the
+  outage in the shape the methods below give (see allocation.py).
 * Short runs (<= MAX_LINEAR_INTERVALS) with usable neighbours on both sides
   -> time-weighted linear interpolation between the two anchors.
 * Longer runs (or runs at the edge of the data)
@@ -9,6 +11,7 @@
 """
 from __future__ import annotations
 
+import math
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -16,10 +19,10 @@ from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 
 from ..config import LIKE_DAY_MAX_DAYS, MAX_LINEAR_INTERVALS, SYSTEM_ACTOR
-from ..models import TelemetryEffective, utcnow
-from ..quality import ANOMALY_MASK, AuditAction, Quality, VeeStatus
+from ..models import Meter, TelemetryEffective, utcnow
+from ..quality import ANOMALY_MASK, AuditAction, MetricType, Quality, VeeStatus
 from .ledger import apply_change
-from .series import USABLE_STATUSES, is_weekend, load_effective, local_date, series_keys
+from .series import USABLE_STATUSES, derive_raw_series, is_weekend, load_effective, local_date, series_keys
 
 LIKE_DAY_SOURCE_STATUSES = {VeeStatus.RAW_VALID.value, VeeStatus.EDITED.value}
 
@@ -100,15 +103,39 @@ def estimate_quality(old_code: int, method: Quality) -> int:
 def run_auto_estimation(
     db: Session, meter_id: str | None = None, metric_type: str | None = None
 ) -> dict:
+    from .allocation import CannotAllocate, allocate, find_outages  # it builds on this module
+
     now = utcnow()
-    stats = {"runs": 0, "linear_points": 0, "like_day_points": 0, "skipped_points": 0}
+    stats = {"runs": 0, "allocated_points": 0, "linear_points": 0, "like_day_points": 0, "skipped_points": 0}
     for mid, mt in series_keys(db):
         if (meter_id and mid != meter_id) or (metric_type and mt != metric_type):
             continue
         rows = load_effective(db, mid, mt)
         by_time = {r.time: r for r in rows}
+        stats["runs"] += len(find_runs(rows))
+        if mt == MetricType.KWH_IMPORT.value and rows:
+            index = {r.time: k for k, r in enumerate(rows)}
+            rated = db.get(Meter, mid).max_rated_kw or math.inf
+            for outage in find_outages((p.time, p.value) for p in derive_raw_series(db, mid, mt)):
+                free = {t for t in outage.times
+                        if t in index and rows[index[t]].vee_status == VeeStatus.FAILED_UNRESOLVED.value}
+                if not free:
+                    continue
+                try:
+                    share = allocate(outage, free, rows, index, rated)
+                except CannotAllocate:
+                    continue  # estimated below, without a total
+                batch = str(uuid.uuid4())
+                for t, v in share.values.items():
+                    row = rows[index[t]]
+                    apply_change(
+                        db, row, new_value=v, new_status=VeeStatus.ESTIMATED,
+                        quality_code=estimate_quality(row.quality_code, Quality.EST_ALLOCATED),
+                        action=AuditAction.ESTIMATE_AUTO, reason_code="AUTO_ALLOCATED",
+                        comment=f"自動分攤：{share.note}", actor_id=SYSTEM_ACTOR, batch_id=batch, now=now,
+                    )
+                    stats["allocated_points"] += 1
         for i0, i1 in find_runs(rows):
-            stats["runs"] += 1
             batch = str(uuid.uuid4())
             length = i1 - i0 + 1
             lin = linear_values(rows, i0, i1) if length <= MAX_LINEAR_INTERVALS else None

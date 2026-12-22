@@ -5,6 +5,7 @@ and is written through ledger.apply_change, i.e. one audit row per point.
 """
 from __future__ import annotations
 
+import math
 import uuid
 
 from fastapi import HTTPException
@@ -12,8 +13,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import BackfillConflict, Meter, utcnow
-from ..quality import ANOMALY_MASK, AuditAction, ConflictStatus, EditAction, Quality, VeeStatus
+from ..quality import ANOMALY_MASK, AuditAction, ConflictStatus, EditAction, MetricType, Quality, VeeStatus
 from ..schemas import EditRequest, EditResult, SkippedPoint
+from .allocation import CannotAllocate, allocate, find_outages
 from .estimation import estimate_quality, like_day_value, linear_values
 from .freeze import frozen_months
 from .ledger import apply_change
@@ -21,7 +23,8 @@ from .series import derive_raw_series, load_effective
 
 
 def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
-    if db.get(Meter, req.meter_id) is None:
+    meter = db.get(Meter, req.meter_id)
+    if meter is None:
         raise HTTPException(404, f"meter {req.meter_id} not found")
     metric = req.metric_type.value
     rows = load_effective(db, req.meter_id, metric)
@@ -85,6 +88,28 @@ def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
                   estimate_quality(rows[k].quality_code, Quality.EST_LIKE_DAY),
                   AuditAction.MANUAL_EDIT,
                   f"[同類日平均] {req.comment}（參考日 {', '.join(ld.dates)}）")
+
+    elif req.action == EditAction.ESTIMATE_ALLOCATE:
+        if req.metric_type != MetricType.KWH_IMPORT:
+            raise HTTPException(422, "只有 kWh 有累積讀數，可以依電錶總量分攤")
+        index = {r.time: k for k, r in enumerate(rows)}
+        selected = {rows[k].time for k in idx}
+        outages = [o for o in find_outages((p.time, p.value) for p in derive_raw_series(db, req.meter_id, metric))
+                   if selected & set(o.times)]
+        if not outages:
+            raise HTTPException(422, "選取的範圍內沒有已恢復的斷線，沒有總量可以分攤")
+        for o in outages:
+            free = selected & set(o.times)
+            try:
+                share = allocate(o, free, rows, index, meter.max_rated_kw or math.inf)
+            except CannotAllocate as e:
+                raise HTTPException(422, str(e)) from e
+            for t, v in share.values.items():
+                write(index[t], v, VeeStatus.ESTIMATED,
+                      estimate_quality(rows[index[t]].quality_code, Quality.EST_ALLOCATED),
+                      AuditAction.MANUAL_EDIT, f"[依電錶總量分攤] {req.comment}（{share.note}）")
+            selected -= free
+        skipped += [SkippedPoint(time=t, reason="不在斷線範圍內") for t in sorted(selected)]
 
     elif req.action == EditAction.MANUAL_OVERRIDE:
         for k in idx:

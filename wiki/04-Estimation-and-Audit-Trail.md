@@ -225,6 +225,9 @@ def like_day_value(by_time: dict[datetime, TelemetryEffective], t: datetime) -> 
 
 這是 kWh 推估最容易被忽略、但在計費與碳盤查上影響最大的問題。
 
+> [!NOTE]
+> 這個問題**已經解決**：自動推估現在會先用暫存器差分分攤 kWh 斷線（`backend/app/vee/allocation.py`，reason code `AUTO_ALLOCATED`、quality 位元 `EST_ALLOCATED` `0x2000`）。同一份 Mock 資料的統計變成分攤 12 筆、線性 7 筆、同類日 33 筆，總表 9 個區間的總和等於 756.876 kWh。本節與本章其他數字保留改版前的結果，用來說明為什麼需要分攤。
+
 回顧總表斷線（事件 B）：恢復後第一筆 kWh 差分是 **756.876 kWh**，這是**真實量測到**的 9 個區間總用電量（8 個缺值區間 + 恢復當下的區間）。自動推估用同類日平均逐點估算這 9 個區間，結果：
 
 | 項目 | kWh |
@@ -247,7 +250,7 @@ $$
 e_i' = e_i \times \frac{\Delta_{register}}{\sum_j e_j}
 $$
 
-以本例而言，縮放係數 = 756.876 / 743.3 ≈ 1.0183。一個可能的實作方向（**構想，非現有程式碼**）：
+以本例而言，縮放係數 = 756.876 / 743.3 ≈ 1.0183。簡化後的核心概念（實際程式另外處理既有數值、額定上限與四捨五入）：
 
 ```python
 def prorate_to_register(estimates: dict[int, float], register_delta: float) -> dict[int, float]:
@@ -261,7 +264,7 @@ def prorate_to_register(estimates: dict[int, float], register_delta: float) -> d
 ```
 
 > [!CAUTION]
-> 只有在**暫存器差分本身可信**時才能這樣做。如果斷線期間剛好換表（差分為負）、或暫存器溢位，差分就不能當作真實總量。這也是 README 把「推估斷線區間不做能量守恆分攤」列為 POC 已知簡化的原因。
+> 只有在**暫存器差分本身可信**時才能這樣做。如果斷線期間剛好換表（差分為負）、或暫存器溢位，差分就不能當作真實總量；`allocate()` 會拒絕這類情況，退回原本的推估方式。
 
 ---
 

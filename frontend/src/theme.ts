@@ -44,6 +44,7 @@ export const FLAG_LABEL: Record<string, string> = {
   OUT_OF_RANGE: "超過額定",
   EST_LINEAR: "線性內插",
   EST_LIKE_DAY: "同類日平均",
+  EST_ALLOCATED: "依電錶總量分攤",
   MANUAL_OVERRIDE: "手動覆寫",
   MANUAL_ACCEPT: "核准原始值",
   MANUAL_SCALED: "係數調整",
@@ -58,6 +59,7 @@ export const ACTION_LABEL: Record<EditAction, string> = {
   ACCEPT_RAW: "核准原始值",
   ESTIMATE_LINEAR: "套用線性內插",
   ESTIMATE_LIKE_DAY: "套用同類日平均",
+  ESTIMATE_ALLOCATE: "依電錶總量分攤",
   MANUAL_OVERRIDE: "手動修改數值",
 };
 

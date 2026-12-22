@@ -243,7 +243,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
             disabled={!!busy}
             onClick={() => run("自動推估", async () => {
               const r = await api.estimate();
-              return `自動推估完成：${r.runs} 個事件，線性內插 ${r.linear_points} 筆、同類日 ${r.like_day_points} 筆${r.skipped_points ? `、無法推估 ${r.skipped_points} 筆` : ""}`;
+              return `自動推估完成：${r.runs} 個事件，依電錶總量分攤 ${r.allocated_points} 筆、線性內插 ${r.linear_points} 筆、同類日 ${r.like_day_points} 筆${r.skipped_points ? `、無法推估 ${r.skipped_points} 筆` : ""}`;
             })}
           >
             {busy === "自動推估" ? "推估中…" : "⚙ 執行自動推估"}
@@ -406,6 +406,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
           <EditToolbar
             selection={selection}
             points={selectedPoints}
+            metric={metric}
             dark={dark}
             readOnly={!canWrite}
             onAction={setDialog}

@@ -1,6 +1,6 @@
 export type MetricType = "kWh_import" | "kW_demand";
 export type VeeStatus = "RAW_VALID" | "ESTIMATED" | "EDITED" | "FAILED_UNRESOLVED";
-export type EditAction = "ACCEPT_RAW" | "ESTIMATE_LINEAR" | "ESTIMATE_LIKE_DAY" | "MANUAL_OVERRIDE";
+export type EditAction = "ACCEPT_RAW" | "ESTIMATE_LINEAR" | "ESTIMATE_LIKE_DAY" | "ESTIMATE_ALLOCATE" | "MANUAL_OVERRIDE";
 export type AuditAction = "ESTIMATE_AUTO" | "MANUAL_EDIT" | "MANUAL_ACCEPT" | "BACKFILL";
 
 export interface Meter {

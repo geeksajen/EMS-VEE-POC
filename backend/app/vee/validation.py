@@ -33,6 +33,7 @@ from ..config import (
 )
 from ..models import BackfillConflict, Meter, TelemetryAuditLog, TelemetryEffective, utcnow
 from ..quality import ANOMALY_MASK, PROVENANCE_MASK, AuditAction, ConflictStatus, MetricType, Quality, VeeStatus
+from .allocation import find_outages
 from .freeze import frozen_months
 from .ledger import VALUE_EPS, apply_change
 from .series import RawPoint, derive_raw_series, global_end, load_effective, series_keys
@@ -180,6 +181,7 @@ def validate_imported_series(
 
       unresolved / auto-estimated, now valid   -> replaced by the reading (AUTO_BACKFILL)
       unresolved / auto-estimated, still bad   -> only the anomaly bits are refreshed
+      auto-allocated, but the outage changed   -> unresolved again: its share is wrong
       decided by a person, or already valid    -> never overwritten; a disagreement
                                                   becomes a BackfillConflict to decide
       auto-estimated in a closed month, now valid -> also a BackfillConflict
@@ -195,7 +197,7 @@ def validate_imported_series(
 
     rows = load_effective(db, meter_id, metric_type)
     inserted, flagged = _insert_new(db, meter_id, metric_type, points, codes)
-    stats = {"inserted": inserted, "flagged": flagged, "backfilled": 0, "conflicts": 0}
+    stats = {"inserted": inserted, "flagged": flagged, "backfilled": 0, "conflicts": 0, "reopened": 0}
     if not rows:
         return stats
 
@@ -218,6 +220,8 @@ def validate_imported_series(
         )
     }
     fresh: Judged = {p.time: (p.value, code) for p, code in zip(points, codes)}
+    was_in, now_in = (
+        {t: o for o in find_outages((t, j[t][0]) for t in sorted(j)) for t in o.times} for j in (before, fresh))
     batch, now = str(uuid.uuid4()), utcnow()
     frozen = frozen_months(db)
     for row in rows:
@@ -253,7 +257,10 @@ def validate_imported_series(
                 ))
                 stats["conflicts"] += 1
             continue
-        if code == 0:
+        reopened = bool(code and row.quality_code & Quality.EST_ALLOCATED and was_in.get(row.time) != now_in.get(row.time))
+        if reopened:
+            new_value, status, quality = None, VeeStatus.FAILED_UNRESOLVED, code
+        elif code == 0:
             new_value, status, quality = value, VeeStatus.RAW_VALID, 0
         elif code != known:
             new_value, status = row.value, VeeStatus(row.vee_status)
@@ -263,7 +270,8 @@ def validate_imported_series(
         audit = apply_change(
             db, row, new_value=new_value, new_status=status, quality_code=quality,
             action=AuditAction.BACKFILL, reason_code="AUTO_BACKFILL",
-            comment=f"補傳資料後重新驗證；來源 {source}", actor_id=SYSTEM_ACTOR, batch_id=batch, now=now,
+            comment=f"補傳資料後{'斷線範圍改變，需重新分攤' if reopened else '重新驗證'}；來源 {source}", actor_id=SYSTEM_ACTOR, batch_id=batch, now=now,
         )
         stats["backfilled"] += int(audit is not None and code == 0)
+        stats["reopened"] += int(reopened)
     return stats

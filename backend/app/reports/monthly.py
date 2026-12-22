@@ -166,7 +166,7 @@ def monthly_report(db: Session, first: date) -> dict:
 
 
 def _r(v: float | None) -> float | None:
-    return None if v is None else round(v, 3)
+    return None if v is None else round(v, 3) + 0.0  # turns -0.0 into 0.0
 
 
 def _register_problem(code: int) -> str | None:

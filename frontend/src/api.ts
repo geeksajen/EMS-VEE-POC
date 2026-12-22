@@ -104,7 +104,7 @@ export const api = {
   edit: (body: EditRequest) => request<EditResult>("/api/edits", { method: "POST", body: JSON.stringify(body) }),
   validate: () => request<{ inserted: number; flagged: number }>("/api/vee/validate", { method: "POST" }),
   estimate: () =>
-    request<{ runs: number; linear_points: number; like_day_points: number; skipped_points: number }>(
+    request<{ runs: number; allocated_points: number; linear_points: number; like_day_points: number; skipped_points: number }>(
       "/api/vee/estimate",
       { method: "POST", body: "{}" },
     ),
