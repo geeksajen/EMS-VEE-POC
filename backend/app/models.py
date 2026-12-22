@@ -254,8 +254,16 @@ def _postgres_triggers(table: str) -> list[DDL]:
     ]
 
 
-for _model in (TelemetryRaw, TelemetryAuditLog, SecurityLog):
-    for _ddl in _sqlite_triggers(_model.__tablename__):
-        event.listen(_model.__table__, "after_create", _ddl.execute_if(dialect="sqlite"))
-    for _ddl in _postgres_triggers(_model.__tablename__):
-        event.listen(_model.__table__, "after_create", _ddl.execute_if(dialect="postgresql"))
+APPEND_ONLY_TABLES = [TelemetryRaw.__table__, TelemetryAuditLog.__table__, SecurityLog.__table__]
+
+
+def append_only_ddl(dialect: str) -> list[DDL]:
+    make = _sqlite_triggers if dialect == "sqlite" else _postgres_triggers
+    return [ddl for table in APPEND_ONLY_TABLES for ddl in make(table.name)]
+
+
+for _table in APPEND_ONLY_TABLES:
+    for _ddl in _sqlite_triggers(_table.name):
+        event.listen(_table, "after_create", _ddl.execute_if(dialect="sqlite"))
+    for _ddl in _postgres_triggers(_table.name):
+        event.listen(_table, "after_create", _ddl.execute_if(dialect="postgresql"))

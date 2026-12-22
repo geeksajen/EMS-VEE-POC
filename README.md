@@ -192,6 +192,17 @@ EMS_TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost/ems_test python -
 
 本機開發使用 SQLite。要給別人試用時，用 `docker compose up -d --build` 啟動 PostgreSQL、後端與前端（含自動 HTTPS），步驟、備份與還原見 [deploy/README.md](deploy/README.md)。
 
+### 修改資料表結構
+
+後端每次啟動都會把資料庫升級到目前程式需要的版本（[backend/app/migrate.py](backend/app/migrate.py)）。修改 `models.py` 的資料表後，要一起加上升級檔：
+
+```powershell
+# (backend/) 資料庫需先升級到最新版（啟動一次後端即可）
+alembic revision --autogenerate --rev-id 0002 -m "說明"
+```
+
+產生的檔案在 `backend/migrations/versions/`，請檢查內容後一起提交；已經發佈的升級檔不要再修改。忘記加的話，`tests/test_migrations.py` 會失敗。沒有降版功能，要退回請還原備份。
+
 ## 建議試用流程
 1. 開啟後頂部 KPI 顯示 **7 件待處理異常**、完整率 98.71%。
 2. 左側佇列點「凍結值」事件 → 圖表聚焦前後 24 小時並自動選取該區間 → 底部按「套用同類日平均」→ 填寫 reason / 備註送出。
@@ -281,7 +292,6 @@ EMS_TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost/ems_test python -
 
 ## POC 的已知簡化
 - 加入登入機制之前的稽核紀錄，操作人是當時自行填寫的，無法驗證身分。
-- 沒有資料庫結構遷移工具；正式存放客戶資料後，變更既有資料表的欄位前需要先加入。
 - 沒有四眼覆核（重大修改需第二人核准）、忘記密碼信件或單一登入。
 - 登入失敗次數記在單一程序的記憶體中，多程序部署時各自計算。
 - 推估斷線區間不做「能量守恆」分攤（恢復後的累積電量並未按比例回填到缺值區間）。

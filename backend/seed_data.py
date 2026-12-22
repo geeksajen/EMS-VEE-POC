@@ -229,11 +229,12 @@ def reset_database() -> None:
 
     # only the VEE workspace – saved health checks survive a mock-data reset
     Base.metadata.drop_all(engine, tables=VEE_TABLES)
-    Base.metadata.create_all(engine)
+    Base.metadata.create_all(engine, tables=VEE_TABLES)
 
 
 def main() -> None:
-    from app.database import SessionLocal
+    from app.database import SessionLocal, engine
+    from app.migrate import migrate
     from app.vee.estimation import run_auto_estimation
     from app.vee.validation import run_validation
 
@@ -242,6 +243,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
+    migrate(engine)
     reset_database()
     with SessionLocal() as db:
         res = seed(db, rng_seed=args.seed)

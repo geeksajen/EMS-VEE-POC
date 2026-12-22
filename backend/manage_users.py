@@ -13,7 +13,8 @@ import sys
 from sqlalchemy import select
 
 from app.auth.service import bootstrap_admin, reset_password
-from app.database import Base, SessionLocal, engine
+from app.database import SessionLocal, engine
+from app.migrate import migrate
 from app.models import User
 
 
@@ -24,7 +25,7 @@ def main() -> int:
     sub.add_parser("reset-password").add_argument("username")
     args = ap.parse_args()
 
-    Base.metadata.create_all(engine)
+    migrate(engine)
     with SessionLocal() as db:
         first = bootstrap_admin(db)
         if first:

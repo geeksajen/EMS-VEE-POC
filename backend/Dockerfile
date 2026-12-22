@@ -4,6 +4,7 @@ WORKDIR /srv
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
+COPY migrations ./migrations
 COPY seed_data.py manage_users.py ./
 RUN useradd --system --no-create-home ems && mkdir data && chown ems data
 USER ems

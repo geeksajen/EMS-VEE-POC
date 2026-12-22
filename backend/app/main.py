@@ -12,8 +12,9 @@ from .auth.api import router as auth_router
 from .auth.deps import current_user
 from .auth.service import bootstrap_admin
 from .config import INITIAL_ADMIN_PASSWORD
-from .database import Base, SessionLocal, engine
+from .database import SessionLocal, engine
 from .healthcheck.api import router as healthcheck_router
+from .migrate import migrate
 from .models import Meter
 
 log = logging.getLogger("ems-vee")
@@ -21,7 +22,7 @@ log = logging.getLogger("ems-vee")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(engine)
+    migrate(engine)
     with SessionLocal() as db:
         password = bootstrap_admin(db, INITIAL_ADMIN_PASSWORD)
         if password:

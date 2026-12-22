@@ -52,6 +52,8 @@ class AuthTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         Base.metadata.drop_all(engine)
+        with engine.begin() as conn:  # the server migrates at startup, from nothing
+            conn.execute(text("DROP TABLE IF EXISTS alembic_version"))
         cls.pw_hash = service.hash_password(PW)  # deliberately slow, so only once
         cls.server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
         cls.thread = threading.Thread(target=cls.server.run, daemon=True)
