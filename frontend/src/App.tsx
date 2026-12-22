@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import AccountMenu from "./auth/AccountMenu";
+import ReportPage from "./report/ReportPage";
 import UsersPage from "./auth/UsersPage";
 import AuditDrawer from "./components/AuditDrawer";
 import ConflictsPage from "./components/ConflictsPage";
@@ -30,7 +31,7 @@ const DAY = 24 * 3600 * 1000;
 
 type Toast = { kind: "ok" | "err"; text: string } | null;
 
-type View = "review" | "conflicts" | "health" | "users";
+type View = "review" | "conflicts" | "health" | "report" | "users";
 
 export default function App({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const canWrite = user.role !== "viewer";
@@ -173,6 +174,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
     refresh();
   };
 
+  const reasonLabels = Object.fromEntries([...(meta?.reason_codes ?? []), ...(meta?.system_reason_codes ?? [])].map((r) => [r.code, r.label]));
   const resetWarning = workspace?.demo
     ? "將清空所有資料（含稽核紀錄）並重新產生 Mock 資料、執行驗證。確定？"
     : `目前是匯入的資料（共匯入 ${workspace?.imports.length ?? 0} 次），不是 Mock 資料。\n\n重置會永久刪除匯入的原始資料、人工編輯與稽核紀錄，無法復原。確定要刪除？`;
@@ -198,7 +200,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   return (
     <div className="flex h-full flex-col">
       {/* Header */}
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+      <header className="no-print flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">⚡</span>
           <div>
@@ -207,7 +209,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
           </div>
         </div>
         <nav className="ml-4 flex overflow-hidden rounded-lg border border-slate-200 text-sm dark:border-slate-700" aria-label="功能">
-          {([["review", "VEE 覆核"], ["conflicts", "補傳比對"], ["health", "資料體檢"], ...(isAdmin ? [["users", "使用者"]] : [])] as [View, string][]).map(([v, label]) => (
+          {([["review", "VEE 覆核"], ["conflicts", "補傳比對"], ["health", "資料體檢"], ["report", "月報與匯出"], ...(isAdmin ? [["users", "使用者"]] : [])] as [View, string][]).map(([v, label]) => (
             <button
               key={v}
               onClick={() => setView(v)}
@@ -274,7 +276,9 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
         </div>
       )}
 
-      {view === "users" && isAdmin ? <UsersPage me={user} /> : view === "conflicts" ? (
+      {view === "users" && isAdmin ? <UsersPage me={user} /> : view === "report" ? (
+        <ReportPage dark={dark} meters={meters} reasonLabels={reasonLabels} />
+      ) : view === "conflicts" ? (
         <ConflictsPage
           dark={dark}
           readOnly={!canWrite}
@@ -432,7 +436,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
         metric={metric}
         selection={selection}
         refreshKey={refreshKey}
-        reasonLabels={Object.fromEntries([...(meta?.reason_codes ?? []), ...(meta?.system_reason_codes ?? [])].map((r) => [r.code, r.label]))}
+        reasonLabels={reasonLabels}
         dark={dark}
         onClose={() => setAuditOpen(false)}
         onFocus={(mt, start, end) => {

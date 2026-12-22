@@ -106,6 +106,21 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 - 直接在圖上編輯該區間，也會一併結案。
 - kWh 是累積電度的差值，一筆讀值更正會讓相鄰兩個區間一增一減，請一起決定，總電量才會對得上。
 
+### 月報與匯出
+
+![月報：各電錶用電量、讀數差核對與每日用電圖](docs/screenshots/10-monthly-report.png)
+
+「月報與匯出」分頁用整理後的資料計算每個月的用電量，三種角色都可以使用。
+
+- 月報可下載 Excel（摘要、每日用電、異常統計、人工處理四張工作表），或用瀏覽器列印／存成 PDF。
+- 用電量分成實測、推估、人工編輯三種來源。未處理的異常**不計入**，並列出區間數。
+- 月份尚未結束、有電錶資料沒到月底、有未處理的異常或待比對的補傳資料時，月報會標示「暫定」和原因。
+- 「與讀數差異」用原始電表讀數的首尾差核對。換表、電度倒退、讀數異常跳升（例如單位改變）或邊界剛好缺讀數時無法核對，會寫明原因。
+- 合計只加最上層電錶，分錶不重複計算。
+- 每個區間以**結束時間**標示（UTC+8），所以每月 1 日 00:00 那一筆屬於前一個月。
+- CSV 每 15 分鐘一列，附狀態與異常標記。`kWh_interval` 是該區間的用電量，不是電表的累積讀數；未處理的異常會列出，但數值留空。
+- 月報每次都依目前的資料重新計算，還沒有鎖定功能；日後再編輯該月資料，數字會跟著變。
+
 ## 登入與權限
 
 所有頁面與 API 都需要登入（只有 `/api/health` 例外）。稽核紀錄的操作人由登入身分決定，前端無法指定。
@@ -146,6 +161,7 @@ ems-vee-poc/
 │   │   ├── models.py             資料表 + 不可變 trigger
 │   │   ├── quality.py            quality_code bitmask、狀態、reason codes
 │   │   ├── config.py             VEE 規則參數
+│   │   ├── reports/              月報、Excel 與 CSV 匯出
 │   │   └── vee/
 │   │       ├── series.py         時間網格、kWh 累積值 → 區間電量
 │   │       ├── validation.py     V：缺值 / 負差分 / 尖峰 / 凍結 / 超額定
@@ -291,6 +307,10 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | POST | `/api/edits` | 人工編輯（`ACCEPT_RAW` / `ESTIMATE_LINEAR` / `ESTIMATE_LIKE_DAY` / `MANUAL_OVERRIDE`），`reason_code` + `comment` 必填 |
 | GET | `/api/conflicts?resolved=false` | 補傳不一致的區間（待處理 / 已處理） |
 | POST | `/api/conflicts/resolve` | 決定保留（`KEEP`）或採用（`ADOPT`），`comment` 必填 |
+| GET | `/api/reports/months` | 有資料的月份 |
+| GET | `/api/reports/monthly?month=YYYY-MM` | 月報 |
+| GET | `/api/reports/monthly.xlsx?month=YYYY-MM` | 月報 Excel |
+| GET | `/api/export/telemetry.csv?start=&end=&meter_id=&metric_type=` | 匯出整理後的資料（日期含起訖日） |
 | GET | `/api/workspace` | 目前是模擬資料或匯入資料，以及匯入紀錄 |
 | POST | `/api/healthcheck/runs/{run_id}/import` | 把體檢過的 CSV 匯入 VEE 並驗證；目前是模擬資料時需帶 `replace_demo: true` |
 | POST | `/api/admin/reset?auto_estimate=false&force=false` | 清空並重新產生 Mock 資料 + 驗證；有匯入資料時需帶 `force=true` |
@@ -307,6 +327,7 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 
 ## POC 的已知簡化
 - 加入登入機制之前的稽核紀錄，操作人是當時自行填寫的，無法驗證身分。
+- 月報沒有鎖定（結帳）功能，資料修改後數字會跟著變。
 - 沒有四眼覆核（重大修改需第二人核准）、忘記密碼信件或單一登入。
 - 登入失敗次數記在單一程序的記憶體中，多程序部署時各自計算。
 - 推估斷線區間不做「能量守恆」分攤（恢復後的累積電量並未按比例回填到缺值區間）。

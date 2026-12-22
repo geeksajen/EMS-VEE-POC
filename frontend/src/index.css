@@ -117,3 +117,32 @@ h1,
 .dark .scroll-thin::-webkit-scrollbar-thumb {
   background: var(--color-slate-700);
 }
+
+/* The monthly report prints as a document: no app chrome, no scroll boxes. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  html,
+  body,
+  #root,
+  #root > div {
+    height: auto !important;
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-flow {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .panel {
+    box-shadow: none;
+  }
+  .print-keep,
+  tr {
+    break-inside: avoid;
+  }
+}

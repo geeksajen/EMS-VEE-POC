@@ -94,7 +94,8 @@ export function fmtRange(a: string, b: string): string {
 
 export function fmtNum(v: number | null | undefined, digits = 2): string {
   if (v === null || v === undefined) return "—";
-  return v.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const rounded = Number(v.toFixed(digits)) || 0; // "|| 0" turns -0 into 0
+  return rounded.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 export function durationLabel(points: number): string {

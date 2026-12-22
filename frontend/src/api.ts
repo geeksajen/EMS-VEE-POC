@@ -8,6 +8,7 @@ import type {
   Meta,
   Meter,
   MetricType,
+  MonthlyReport,
   Role,
   SecurityEvent,
   TelemetrySeries,
@@ -83,6 +84,11 @@ export const api = {
   conflicts: (resolved: boolean) => request<{ total: number; items: Conflict[] }>(`/api/conflicts${qs({ resolved })}`),
   resolveConflicts: (conflict_ids: number[], decision: "KEEP" | "ADOPT", comment: string) =>
     post<{ resolved: number }>("/api/conflicts/resolve", { conflict_ids, decision, comment }),
+  reportMonths: () => request<string[]>("/api/reports/months"),
+  monthlyReport: (month: string) => request<MonthlyReport>(`/api/reports/monthly${qs({ month })}`),
+  monthlyExcelUrl: (month: string) => `/api/reports/monthly.xlsx${qs({ month })}`,
+  exportUrl: (p: { start: string; end: string; meter_id?: string; metric_type?: string }) =>
+    `/api/export/telemetry.csv${qs(p)}`,
   kpi: (meter_id?: string) => request<Kpi>(`/api/kpi${qs({ meter_id })}`),
   exceptions: (p: { meter_id?: string; metric_type?: string; anomaly?: string; status?: VeeStatus[] }) =>
     request<ExceptionEvent[]>(`/api/exceptions${qs(p)}`),

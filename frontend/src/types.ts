@@ -20,6 +20,58 @@ export interface Workspace {
   imports: { import_id: string; created_at: string; run_id: string; source_name: string; actor_id: string }[];
 }
 
+export interface ReportDay {
+  date: string;
+  measured: number;
+  estimated: number;
+  edited: number;
+  unresolved_points: number;
+}
+
+export interface ReportMeter {
+  meter_id: string;
+  name: string;
+  parent_meter_id: string | null;
+  kwh: number | null;
+  kwh_by_source: { measured: number; estimated: number; edited: number };
+  register_kwh: number | null;
+  register_gap_kwh: number | null;
+  register_note: string | null;
+  peak_kw: number | null;
+  peak_at: string | null;
+  peak_status: VeeStatus | null;
+  coverage_pct: number;
+  unresolved_points: number;
+  estimated_points: number;
+  edited_points: number;
+  daily: ReportDay[];
+}
+
+export interface MonthlyReport {
+  month: string;
+  generated_at: string;
+  final: boolean;
+  month_ended: boolean;
+  meters_ending_early: number;
+  unresolved_points: number;
+  open_conflicts: number;
+  top_level: { meters: string[]; kwh: number | null; kwh_not_measured: number };
+  meters: ReportMeter[];
+  changes: {
+    changed_at: string;
+    actor_name: string;
+    meter_id: string;
+    name: string;
+    metric_type: MetricType;
+    start: string;
+    end: string;
+    points: number;
+    kwh_change: number | null;
+    reason_code: string;
+    comment: string;
+  }[];
+}
+
 export type ConflictStatus = "OPEN" | "KEPT" | "ADOPTED" | "EDITED" | "SUPERSEDED";
 
 export interface Conflict {
