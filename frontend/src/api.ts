@@ -1,5 +1,6 @@
 import type {
   AuditRecord,
+  Conflict,
   EditRequest,
   EditResult,
   ExceptionEvent,
@@ -79,6 +80,9 @@ export const api = {
   meta: () => request<Meta>("/api/meta"),
   meters: () => request<Meter[]>("/api/meters"),
   workspace: () => request<Workspace>("/api/workspace"),
+  conflicts: (resolved: boolean) => request<{ total: number; items: Conflict[] }>(`/api/conflicts${qs({ resolved })}`),
+  resolveConflicts: (conflict_ids: number[], decision: "KEEP" | "ADOPT", comment: string) =>
+    post<{ resolved: number }>("/api/conflicts/resolve", { conflict_ids, decision, comment }),
   kpi: (meter_id?: string) => request<Kpi>(`/api/kpi${qs({ meter_id })}`),
   exceptions: (p: { meter_id?: string; metric_type?: string; anomaly?: string; status?: VeeStatus[] }) =>
     request<ExceptionEvent[]>(`/api/exceptions${qs(p)}`),

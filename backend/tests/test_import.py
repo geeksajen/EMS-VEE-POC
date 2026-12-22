@@ -4,14 +4,10 @@ Run from backend/:  python -m unittest discover -s tests -v
 """
 from __future__ import annotations
 
-import os
-import sys
 import unittest
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
-os.environ["EMS_DATABASE_URL"] = os.getenv("EMS_TEST_DATABASE_URL", "sqlite:///:memory:")
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import testdb  # noqa: F401 - must come before app
 
 from fastapi import HTTPException  # noqa: E402
 from sqlalchemy import func, select  # noqa: E402
@@ -129,7 +125,7 @@ class ImportTest(unittest.TestCase):
         res = self.load(csv_of({6: full[6]}))
         self.assertEqual((self.row(6).value, self.row(6).vee_status), (7.0, VeeStatus.EDITED.value))
         self.assertEqual(res["conflicts"], 1)
-        self.assertTrue(any("人工確認" in w for w in res["warnings"]))
+        self.assertTrue(any("補傳比對" in w for w in res["warnings"]))
 
     def test_correction_of_a_valid_value_is_kept_for_review(self):
         self.load(csv_of({i: 50.0 + i for i in range(10)}, metric="kW"))

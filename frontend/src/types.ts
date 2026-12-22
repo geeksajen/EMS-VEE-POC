@@ -16,7 +16,28 @@ export interface Meter {
 export interface Workspace {
   /** true while the VEE tables only hold generated demo data */
   demo: boolean;
+  open_conflicts: number;
   imports: { import_id: string; created_at: string; run_id: string; source_name: string; actor_id: string }[];
+}
+
+export type ConflictStatus = "OPEN" | "KEPT" | "ADOPTED" | "EDITED" | "SUPERSEDED";
+
+export interface Conflict {
+  conflict_id: number;
+  created_at: string;
+  source_name: string | null;
+  meter_id: string;
+  meter_name: string;
+  metric_type: MetricType;
+  time: string;
+  current_value: number | null;
+  current_status: VeeStatus;
+  incoming_value: number | null;
+  incoming_flags: string[];
+  status: ConflictStatus;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  comment: string | null;
 }
 
 export type Role = "viewer" | "operator" | "admin";

@@ -57,13 +57,14 @@ function Section({ title, right, children }: { title: string; right?: React.Reac
   );
 }
 
-export default function HealthCheckPage({ dark, role, demo, onImported, onReview }: {
+export default function HealthCheckPage({ dark, role, demo, onImported, onReview, onConflicts }: {
   dark: boolean;
   role: Role;
   /** the VEE workspace only holds demo data, which the first import replaces */
   demo: boolean;
   onImported: () => void;
   onReview: () => void;
+  onConflicts: () => void;
 }) {
   const [readingsFile, setReadingsFile] = useState<File | null>(null);
   const [metersFile, setMetersFile] = useState<File | null>(null);
@@ -219,7 +220,7 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
         {run && (
           <>
             {!run.empty && canWrite && (
-              <ImportPanel key={run.run_id} run={run} demo={demo} onReview={onReview}
+              <ImportPanel key={run.run_id} run={run} demo={demo} onReview={onReview} onConflicts={onConflicts}
                 onImported={(at) => { setRun({ ...run, imported_at: at }); onImported(); }} />
             )}
             <Report run={run} dark={dark} />

@@ -4,13 +4,9 @@ Run from backend/:  python -m unittest discover -s tests -v
 """
 from __future__ import annotations
 
-import os
-import sys
 import unittest
-from pathlib import Path
 
-os.environ["EMS_DATABASE_URL"] = os.getenv("EMS_TEST_DATABASE_URL", "sqlite:///:memory:")
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import testdb  # noqa: F401 - must come before app
 
 from sqlalchemy import select, text  # noqa: E402
 from sqlalchemy.exc import DatabaseError  # noqa: E402

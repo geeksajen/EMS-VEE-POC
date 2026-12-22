@@ -8,10 +8,11 @@ from __future__ import annotations
 import uuid
 
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Meter, utcnow
-from ..quality import ANOMALY_MASK, AuditAction, EditAction, Quality, VeeStatus
+from ..models import BackfillConflict, Meter, utcnow
+from ..quality import ANOMALY_MASK, AuditAction, ConflictStatus, EditAction, Quality, VeeStatus
 from ..schemas import EditRequest, EditResult, SkippedPoint
 from .estimation import estimate_quality, like_day_value, linear_values
 from .ledger import apply_change
@@ -32,6 +33,7 @@ def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
     batch = str(uuid.uuid4())
     skipped: list[SkippedPoint] = []
     updated = 0
+    touched = set()
 
     def write(k: int, value: float, status: VeeStatus, code: int, action: AuditAction, comment: str) -> None:
         nonlocal updated
@@ -43,6 +45,7 @@ def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
             skipped.append(SkippedPoint(time=rows[k].time, reason="no change"))
         else:
             updated += 1
+            touched.add(rows[k].time)
 
     if req.action in (EditAction.ACCEPT_RAW, EditAction.MANUAL_OVERRIDE):
         raw = {p.time: p.value for p in derive_raw_series(db, req.meter_id, metric)}
@@ -97,5 +100,16 @@ def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
             code = (row.quality_code & ANOMALY_MASK) | extra
             write(k, new, VeeStatus.EDITED, code, AuditAction.MANUAL_EDIT, f"{tag} {req.comment}")
 
+    # editing an interval also answers the question whether to take its late reading
+    open_conflicts = db.scalars(
+        select(BackfillConflict).where(
+            BackfillConflict.meter_id == req.meter_id, BackfillConflict.metric_type == metric,
+            BackfillConflict.time >= req.start_time, BackfillConflict.time <= req.end_time,
+            BackfillConflict.status == ConflictStatus.OPEN.value,
+        )
+    )
+    for c in open_conflicts:
+        if c.time in touched:
+            c.status, c.resolved_at, c.resolved_by, c.comment = ConflictStatus.EDITED.value, now, actor, req.comment
     db.flush()
     return EditResult(batch_id=batch, action=req.action.value, selected=len(idx), updated=updated, skipped=skipped)

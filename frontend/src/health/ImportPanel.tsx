@@ -7,10 +7,11 @@ interface Props {
   demo: boolean;
   onImported: (at: string) => void;
   onReview: () => void;
+  onConflicts: () => void;
 }
 
 /** Loads the CSV behind a health check into the VEE review workspace. */
-export default function ImportPanel({ run, demo, onImported, onReview }: Props) {
+export default function ImportPanel({ run, demo, onImported, onReview, onConflicts }: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +60,7 @@ export default function ImportPanel({ run, demo, onImported, onReview }: Props) 
           <p className={`text-sm ${demo ? "text-amber-800 dark:text-amber-300" : "text-slate-600 dark:text-slate-300"}`}>
             {demo
               ? "◆ 覆核後台目前是模擬資料。匯入會先清除模擬資料，以及你在上面做過的編輯與稽核紀錄。"
-              : "資料會加到目前已匯入的資料中。相同的讀值會略過，補到的缺值會自動更新，人工編輯過的值不會被覆蓋。"}
+              : "資料會加到目前已匯入的資料中。相同的讀值會略過，補到的缺值會自動更新，人工編輯過或原本正常的值不會被覆蓋，不一致時由你逐筆決定。"}
           </p>
           <div className="flex flex-wrap items-end gap-2">
             <button className="btn btn-primary" disabled={busy} onClick={submit}>
@@ -78,6 +79,7 @@ export default function ImportPanel({ run, demo, onImported, onReview }: Props) 
             {result.raw_unchanged > 0 && `（略過相同的 ${result.raw_unchanged.toLocaleString()} 筆）`}，建立 {result.inserted.toLocaleString()} 個區間，其中 {result.flagged.toLocaleString()} 個有異常待處理
             {result.backfilled > 0 && `；補傳更新 ${result.backfilled.toLocaleString()} 個既有區間`}。
           </p>
+          {result.conflicts > 0 && <button className="btn btn-primary mt-2" onClick={onConflicts}>比對 {result.conflicts.toLocaleString()} 筆不一致</button>}
           {result.warnings.length > 0 && (
             <ul className="mt-1 space-y-0.5 text-xs text-amber-800 dark:text-amber-300">
               {result.warnings.map((w) => <li key={w}>◆ {w}</li>)}

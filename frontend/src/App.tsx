@@ -3,6 +3,7 @@ import { api } from "./api";
 import AccountMenu from "./auth/AccountMenu";
 import UsersPage from "./auth/UsersPage";
 import AuditDrawer from "./components/AuditDrawer";
+import ConflictsPage from "./components/ConflictsPage";
 import EditDialog from "./components/EditDialog";
 import EditToolbar from "./components/EditToolbar";
 import ExceptionQueue, { type QueueFilters } from "./components/ExceptionQueue";
@@ -29,7 +30,7 @@ const DAY = 24 * 3600 * 1000;
 
 type Toast = { kind: "ok" | "err"; text: string } | null;
 
-type View = "review" | "health" | "users";
+type View = "review" | "conflicts" | "health" | "users";
 
 export default function App({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const canWrite = user.role !== "viewer";
@@ -206,7 +207,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
           </div>
         </div>
         <nav className="ml-4 flex overflow-hidden rounded-lg border border-slate-200 text-sm dark:border-slate-700" aria-label="功能">
-          {([["review", "VEE 覆核"], ["health", "資料體檢"], ...(isAdmin ? [["users", "使用者"]] : [])] as [View, string][]).map(([v, label]) => (
+          {([["review", "VEE 覆核"], ["conflicts", "補傳比對"], ["health", "資料體檢"], ...(isAdmin ? [["users", "使用者"]] : [])] as [View, string][]).map(([v, label]) => (
             <button
               key={v}
               onClick={() => setView(v)}
@@ -214,6 +215,9 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
               className={`px-3 py-1.5 ${view === v ? "bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900" : "hover:bg-slate-50 dark:hover:bg-slate-800"}`}
             >
               {label}
+              {v === "conflicts" && !!workspace?.open_conflicts && (
+                <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-xs font-semibold text-white">{workspace.open_conflicts.toLocaleString()}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -270,7 +274,17 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
         </div>
       )}
 
-      {view === "users" && isAdmin ? <UsersPage me={user} /> : view === "health" ? (
+      {view === "users" && isAdmin ? <UsersPage me={user} /> : view === "conflicts" ? (
+        <ConflictsPage
+          dark={dark}
+          readOnly={!canWrite}
+          onResolved={refresh}
+          onShow={(m, mt, start, end) => {
+            setView("review");
+            focusOn(m, mt, start, end);
+          }}
+        />
+      ) : view === "health" ? (
         <HealthCheckPage
           dark={dark}
           role={user.role}
@@ -283,6 +297,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
             refresh();
           }}
           onReview={() => setView("review")}
+          onConflicts={() => setView("conflicts")}
         />
       ) : (<>
       <KpiBar kpi={kpi} dark={dark} scope={kpiScope} meterName={meter?.name} meterCount={meters.length} onScope={setKpiScope} />

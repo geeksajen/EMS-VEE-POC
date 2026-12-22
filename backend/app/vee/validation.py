@@ -31,8 +31,8 @@ from ..config import (
     SPIKE_RATIO,
     SYSTEM_ACTOR,
 )
-from ..models import Meter, TelemetryAuditLog, TelemetryEffective, utcnow
-from ..quality import ANOMALY_MASK, PROVENANCE_MASK, AuditAction, MetricType, Quality, VeeStatus
+from ..models import BackfillConflict, Meter, TelemetryAuditLog, TelemetryEffective, utcnow
+from ..quality import ANOMALY_MASK, PROVENANCE_MASK, AuditAction, ConflictStatus, MetricType, Quality, VeeStatus
 from .ledger import VALUE_EPS, apply_change
 from .series import RawPoint, derive_raw_series, global_end, load_effective, series_keys
 
@@ -148,10 +148,28 @@ def _insert_new(
     return len(rows), sum(1 for r in rows if r["quality_code"])
 
 
+Judged = dict[datetime, tuple[float | None, int]]
+
+
+def judge_raw(db: Session, meter_id: str, metric_type: str, end: datetime | None = None) -> Judged:
+    """What the raw data alone says: {time: (value, anomaly bits)}."""
+    points = derive_raw_series(db, meter_id, metric_type, end)
+    return {p.time: (p.value, code) for p, code in zip(points, _codes(db, meter_id, metric_type, points))}
+
+
+def _codes(db: Session, meter_id: str, metric_type: str, points: list[RawPoint]) -> list[int]:
+    return [int(c) for c in evaluate(points, metric_type, rating(db.get(Meter, meter_id)))]
+
+
+def _same(a: float | None, b: float | None) -> bool:
+    return a is b if a is None or b is None else abs(a - b) <= VALUE_EPS
+
+
 def validate_imported_series(
-    db: Session, meter_id: str, metric_type: str, file_end: datetime, source: str
+    db: Session, meter_id: str, metric_type: str, *, before: Judged, file_end: datetime, source: str, import_id: str
 ) -> dict:
     """Validate one series right after new raw rows were appended to it.
+    `before` is judge_raw() from just before that.
 
     New intervals are inserted as usual. Existing intervals are re-evaluated,
     because late data can fill a gap (and, for a register, also corrects the
@@ -159,8 +177,8 @@ def validate_imported_series(
 
       unresolved / auto-estimated, now valid   -> replaced by the reading (AUTO_BACKFILL)
       unresolved / auto-estimated, still bad   -> only the anomaly bits are refreshed
-      decided by a person, or already valid    -> never overwritten; counted in
-                                                  `conflicts` when the raw data disagrees
+      decided by a person, or already valid    -> never overwritten; a disagreement
+                                                  becomes a BackfillConflict to decide
 
     The grid ends at the end of the imported file (or of this series, if
     later), not at the global end: a file that covers only some meters must not
@@ -168,9 +186,8 @@ def validate_imported_series(
     """
     points = derive_raw_series(db, meter_id, metric_type)
     last = max((p.time for p in points if p.value is not None or p.register is not None), default=file_end)
-    end = max(file_end, last)
-    points = derive_raw_series(db, meter_id, metric_type, end)
-    codes = evaluate(points, metric_type, rating(db.get(Meter, meter_id)))
+    points = derive_raw_series(db, meter_id, metric_type, max(file_end, last))
+    codes = _codes(db, meter_id, metric_type, points)
 
     rows = load_effective(db, meter_id, metric_type)
     inserted, flagged = _insert_new(db, meter_id, metric_type, points, codes)
@@ -189,7 +206,14 @@ def validate_imported_series(
             )
         )
     )
-    fresh = {p.time: (p.value, int(code)) for p, code in zip(points, codes)}
+    latest_conflict = {
+        c.time: c for c in db.scalars(
+            select(BackfillConflict)
+            .where(BackfillConflict.meter_id == meter_id, BackfillConflict.metric_type == metric_type)
+            .order_by(BackfillConflict.conflict_id)
+        )
+    }
+    fresh: Judged = {p.time: (p.value, code) for p, code in zip(points, codes)}
     batch, now = str(uuid.uuid4()), utcnow()
     for row in rows:
         if row.time not in fresh:
@@ -197,12 +221,28 @@ def validate_imported_series(
         value, code = fresh[row.time]
         known = row.quality_code & ANOMALY_MASK
         if row.time in manual or row.vee_status == VeeStatus.RAW_VALID.value:
-            # A person's value legitimately differs from raw, so only new
-            # findings count there; an untouched valid value must match raw.
-            changed = code != known
-            if row.time not in manual and value is not None and row.value is not None:
-                changed = changed or abs(value - row.value) > VALUE_EPS
-            stats["conflicts"] += int(changed)
+            old = latest_conflict.get(row.time)
+            if row.time in manual:
+                # A person's value may differ from raw on purpose, so it is only
+                # questioned when the raw data itself changed.
+                was_value, was_code = before.get(row.time, (None, int(Quality.MISSING)))
+                if _same(value, was_value) and code == was_code:
+                    continue
+                agrees = _same(value, row.value) and code == 0
+            else:
+                agrees = _same(value, row.value) and code == known
+            asked = old is not None and _same(value, old.incoming_value) and code == old.incoming_code
+            if not agrees and asked and old.status in (ConflictStatus.OPEN.value, ConflictStatus.KEPT.value):
+                continue  # still waiting, or already decided for exactly this reading
+            if old is not None and old.status == ConflictStatus.OPEN.value:
+                old.status, old.resolved_at, old.resolved_by = ConflictStatus.SUPERSEDED.value, now, SYSTEM_ACTOR
+            if not agrees:
+                db.add(BackfillConflict(
+                    created_at=now, import_id=import_id, meter_id=meter_id, metric_type=metric_type, time=row.time,
+                    current_value=row.value, current_status=row.vee_status,
+                    incoming_value=value, incoming_code=code, status=ConflictStatus.OPEN.value,
+                ))
+                stats["conflicts"] += 1
             continue
         if code == 0:
             new_value, status, quality = value, VeeStatus.RAW_VALID, 0

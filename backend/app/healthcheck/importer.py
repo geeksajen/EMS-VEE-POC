@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from ..config import SITE_UTC_OFFSET
 from ..models import VEE_TABLES, DataImport, Meter, TelemetryRaw, utcnow
 from ..vee.series import load_raw_latest
-from ..vee.validation import validate_imported_series
+from ..vee.validation import judge_raw, validate_imported_series
 from .parser import MeterInfo, parse_meters, parse_readings
 
 
@@ -55,11 +55,12 @@ def import_readings(
         warnings.append("資料時區不是 UTC+8：同類日推估仍以 UTC+8 判斷平日與假日")
     new_meters = _upsert_meters(db, sorted({m for m, _ in parsed.series}), master, warnings)
 
-    now = utcnow()
+    now, import_id = utcnow(), str(uuid.uuid4())
     file_end = max(t for s in parsed.series.values() for t in s)
     stats = {"raw_added": 0, "raw_unchanged": 0, "inserted": 0, "flagged": 0, "backfilled": 0, "conflicts": 0}
     for (meter_id, metric), series in sorted(parsed.series.items()):
         stored = load_raw_latest(db, meter_id, metric)
+        before = judge_raw(db, meter_id, metric)
         rows = [
             dict(time=t, meter_id=meter_id, metric_type=metric, raw_value=v, ingested_at=now)
             for t, v in sorted(series.items())
@@ -69,17 +70,19 @@ def import_readings(
             db.execute(insert(TelemetryRaw), rows)
         stats["raw_added"] += len(rows)
         stats["raw_unchanged"] += len(series) - len(rows)
-        for k, n in validate_imported_series(db, meter_id, metric, file_end, source_name).items():
+        for k, n in validate_imported_series(
+            db, meter_id, metric, before=before, file_end=file_end, source=source_name, import_id=import_id,
+        ).items():
             stats[k] += n
 
     if stats["conflicts"]:
-        warnings.append(f"{stats['conflicts']} 個既有區間與新資料不一致，已保留原本的生效值，請人工確認")
+        warnings.append(f"{stats['conflicts']} 個既有區間與新資料不一致，已先保留原本的值，請到「補傳比對」決定")
     result = {
         "meters": len({m for m, _ in parsed.series}), "new_meters": new_meters,
         **stats, "demo_replaced": demo_replaced, "warnings": warnings,
     }
     record = DataImport(
-        import_id=str(uuid.uuid4()), created_at=now, run_id=run_id,
+        import_id=import_id, created_at=now, run_id=run_id,
         source_name=source_name, actor_id=actor_id, result=result,
     )
     db.add(record)

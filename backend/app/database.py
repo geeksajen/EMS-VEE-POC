@@ -4,7 +4,6 @@ from collections.abc import Iterator
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from .config import DATABASE_URL
 
@@ -13,8 +12,6 @@ engine = create_engine(
     connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
     future=True,
     pool_pre_ping=not DATABASE_URL.startswith("sqlite"),  # survive a database restart
-    # an in-memory database (tests) exists per connection, so all threads must share one
-    **({"poolclass": StaticPool} if ":memory:" in DATABASE_URL else {}),
 )
 
 

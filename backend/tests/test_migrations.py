@@ -5,22 +5,20 @@ Run from backend/:  python -m unittest discover -s tests -v
 """
 from __future__ import annotations
 
-import os
-import sys
 import unittest
-from pathlib import Path
 
-os.environ["EMS_DATABASE_URL"] = os.getenv("EMS_TEST_DATABASE_URL", "sqlite:///:memory:")
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import testdb  # noqa: F401 - must come before app
 
+from alembic import command  # noqa: E402
 from alembic.autogenerate import compare_metadata  # noqa: E402
+from alembic.config import Config  # noqa: E402
 from alembic.runtime.migration import MigrationContext  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.exc import DatabaseError  # noqa: E402
 
 from app.database import Base, engine  # noqa: E402
-from app.migrate import DatabaseTooNew, migrate  # noqa: E402
-from app.models import SecurityLog, User  # noqa: E402
+from app.migrate import MIGRATIONS, DatabaseTooNew, migrate  # noqa: E402
+from app.models import User  # noqa: E402
 
 
 def empty() -> None:
@@ -58,10 +56,15 @@ class MigrationTest(unittest.TestCase):
         migrate(engine)  # nothing left to do
 
     def test_unversioned_database_is_adopted_with_its_data(self):
-        Base.metadata.create_all(engine)
+        with engine.begin() as conn:  # the baseline schema, minus a table and the version
+            cfg = Config()
+            cfg.set_main_option("script_location", str(MIGRATIONS))
+            cfg.attributes["connection"] = conn
+            command.upgrade(cfg, "0001")
+            conn.execute(text("DROP TABLE alembic_version"))
         expected = triggers()
-        Base.metadata.drop_all(engine, tables=[SecurityLog.__table__])  # as if from an older release
         with engine.begin() as conn:
+            conn.execute(text("DROP TABLE security_log"))
             conn.execute(User.__table__.insert().values(
                 username="winnie", display_name="Winnie", role="admin", password_hash="h"))
             conn.execute(text("INSERT INTO meters (meter_id, name, site, is_main_meter, ct_ratio, created_at) "

@@ -87,6 +87,14 @@ class AuditAction(str, Enum):
     BACKFILL = "BACKFILL"
 
 
+class ConflictStatus(str, Enum):
+    OPEN = "OPEN"
+    KEPT = "KEPT"              # a person kept the effective value
+    ADOPTED = "ADOPTED"        # a person took the late reading
+    EDITED = "EDITED"          # settled by an ordinary edit of the interval
+    SUPERSEDED = "SUPERSEDED"  # a later import changed the reading again
+
+
 class EditAction(str, Enum):
     ACCEPT_RAW = "ACCEPT_RAW"
     ESTIMATE_LINEAR = "ESTIMATE_LINEAR"
@@ -110,4 +118,5 @@ SYSTEM_REASON_CODES = {
     "AUTO_LINEAR": "系統自動：線性內插",
     "AUTO_LIKE_DAY": "系統自動：同類日平均",
     "AUTO_BACKFILL": "系統自動：補傳資料重新驗證",
+    "BACKFILL_ADOPTED": "比對後採用補傳資料",
 }

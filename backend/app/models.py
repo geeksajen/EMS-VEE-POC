@@ -182,6 +182,33 @@ class DataImport(Base):
     result: Mapped[dict] = mapped_column(JSON)
 
 
+class BackfillConflict(Base):
+    """Late data that disagrees with a value the import may not overwrite
+    (already valid, or decided by a person). Waits for somebody to choose."""
+
+    __tablename__ = "backfill_conflicts"
+
+    conflict_id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    import_id: Mapped[str] = mapped_column(String(36))
+    meter_id: Mapped[str] = mapped_column(String(64), ForeignKey("meters.meter_id"))
+    metric_type: Mapped[str] = mapped_column(String(32))
+    time: Mapped[datetime] = mapped_column(UTCDateTime)
+    # both sides as they were when the conflict was found, in VEE units
+    current_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    current_status: Mapped[str] = mapped_column(String(24))
+    incoming_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    incoming_code: Mapped[int] = mapped_column(Integer, default=0)  # validation findings on the late reading
+    status: Mapped[str] = mapped_column(String(16), default="OPEN", index=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    resolved_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    __table_args__ = (Index("ix_conflict_series_time", "meter_id", "metric_type", "time"),)
+
+
 class User(Base):
     """Accounts are deactivated, never deleted: audit rows refer to usernames."""
 
@@ -222,7 +249,7 @@ class SecurityLog(Base):
 
 VEE_TABLES = [
     Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__,
-    DataImport.__table__,
+    DataImport.__table__, BackfillConflict.__table__,
 ]
 
 

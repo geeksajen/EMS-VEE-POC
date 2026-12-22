@@ -5,18 +5,14 @@ Run from backend/:  python -m unittest discover -s tests -v
 from __future__ import annotations
 
 import json
-import os
-import sys
 import threading
 import time
 import unittest
 import urllib.error
 import urllib.request
 from datetime import timedelta
-from pathlib import Path
 
-os.environ["EMS_DATABASE_URL"] = os.getenv("EMS_TEST_DATABASE_URL", "sqlite:///:memory:")
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import testdb  # noqa: F401 - must come before app
 
 import uvicorn  # noqa: E402
 from sqlalchemy import select, text, update  # noqa: E402
@@ -113,7 +109,7 @@ class AuthTest(unittest.TestCase):
             self.assertEqual(c("POST", "/api/admin/reset")[0], 403)
             self.assertEqual(c("DELETE", "/api/healthcheck/runs/x")[0], 403)
         for path in ("/api/vee/validate", "/api/vee/estimate", "/api/edits", "/api/healthcheck/runs",
-                     "/api/healthcheck/runs/sample", "/api/healthcheck/runs/x/import"):
+                     "/api/healthcheck/runs/sample", "/api/healthcheck/runs/x/import", "/api/conflicts/resolve"):
             self.assertEqual(viewer("POST", path, {})[0], 403, path)
             self.assertNotIn(operator("POST", path, {})[0], (401, 403), path)
         self.assertEqual(self.client("admin")("GET", "/api/users")[0], 200)

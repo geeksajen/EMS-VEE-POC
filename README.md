@@ -89,10 +89,22 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 
 - **第一次匯入會清除模擬資料**（含模擬資料上的編輯與稽核紀錄），畫面會先請你確認；之後的匯入都是累加。
 - **相同的讀值會略過**，重複匯入同一個檔案不會改變任何資料。
-- **補傳資料**：補到的缺值會取代「未解決」與「系統自動推估」的值，並寫入稽核（`AUTO_BACKFILL`）。人工編輯過、或原本就正常的值不會被覆蓋，只會回報不一致的筆數。
+- **補傳資料**：補到的缺值會取代「未解決」與「系統自動推估」的值，並寫入稽核（`AUTO_BACKFILL`）。人工編輯過、或原本就正常的值不會被覆蓋，不一致時會放進「補傳比對」。
 - **沒有電錶主檔也能匯入**，但沒有額定功率的電錶會略過「超過額定」檢查。
 - 體檢時上傳的 CSV 會壓縮保存在 `healthcheck_sources`，刪除該筆體檢紀錄時一併刪除。舊版建立的體檢紀錄沒有保存檔案，需重新上傳才能匯入。
 - 有匯入資料時，「重置 Mock 資料」會額外警告；API 需帶 `force=true` 才會刪除。
+
+### 補傳比對
+
+![補傳比對：逐筆比較現有的值與補傳的值](docs/screenshots/09-conflicts.png)
+
+補傳資料和現有的值不一致時，系統先保留現有的值，並在「補傳比對」分頁列出兩邊的數值、差異，以及補傳資料本身的疑慮（例如超過額定）。
+
+- 可以逐筆、整段或全部選取，再選「保留現有的值」或「採用補傳的值」，備註必填。
+- 採用時會改寫生效值並寫入稽核（`BACKFILL_ADOPTED`）；保留時只記下決定的人、時間與原因。
+- 決定保留後，再匯入相同的讀值不會重複詢問；讀值又變動時才會再問一次。
+- 直接在圖上編輯該區間，也會一併結案。
+- kWh 是累積電度的差值，一筆讀值更正會讓相鄰兩個區間一增一減，請一起決定，總電量才會對得上。
 
 ## 登入與權限
 
@@ -219,6 +231,7 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | `telemetry_raw` | **唯寫不可變** | 原樣保存收到的讀值（kWh 為累積電度暫存器）。SQLite `BEFORE UPDATE/DELETE` trigger 擋下任何修改；重送資料以新的 `ingested_at` 追加，最新一筆生效。 |
 | `telemetry_effective` | Golden Record | 每個 (電錶, 指標, 15 分鐘) 恰好一列，**包含沒收到資料的區間**。`FAILED_UNRESOLVED` 時 `value = NULL`，可疑值絕不冒充可用資料。每次變更 `version + 1`。 |
 | `telemetry_audit_log` | **唯寫不可變** | 每一次對 effective 的變更寫一列（舊值/新值/舊狀態/新狀態/reason/comment/actor/version），同一次操作共用 `batch_id`。 |
+| `backfill_conflicts` | 待決定事項 | 補傳資料與現有值不一致的區間，以及最後的決定、決定的人與原因。 |
 | `data_imports` | 匯入紀錄 | 每次 CSV 匯入一列：來源、操作人員、結果統計。沒有任何紀錄時代表目前是模擬資料。 |
 | `meters` | 主檔 | `max_rated_kw`（可為空，代表額定未知）、`is_main_meter`、`parent_meter_id`、`ct_ratio`。 |
 
@@ -276,6 +289,8 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | POST | `/api/vee/validate` | 執行驗證（增量） |
 | POST | `/api/vee/estimate` | 自動推估所有未解決區間 |
 | POST | `/api/edits` | 人工編輯（`ACCEPT_RAW` / `ESTIMATE_LINEAR` / `ESTIMATE_LIKE_DAY` / `MANUAL_OVERRIDE`），`reason_code` + `comment` 必填 |
+| GET | `/api/conflicts?resolved=false` | 補傳不一致的區間（待處理 / 已處理） |
+| POST | `/api/conflicts/resolve` | 決定保留（`KEEP`）或採用（`ADOPT`），`comment` 必填 |
 | GET | `/api/workspace` | 目前是模擬資料或匯入資料，以及匯入紀錄 |
 | POST | `/api/healthcheck/runs/{run_id}/import` | 把體檢過的 CSV 匯入 VEE 並驗證；目前是模擬資料時需帶 `replace_demo: true` |
 | POST | `/api/admin/reset?auto_estimate=false&force=false` | 清空並重新產生 Mock 資料 + 驗證；有匯入資料時需帶 `force=true` |
@@ -296,6 +311,5 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 - 登入失敗次數記在單一程序的記憶體中，多程序部署時各自計算。
 - 推估斷線區間不做「能量守恆」分攤（恢復後的累積電量並未按比例回填到缺值區間）。
 - 「執行驗證」只處理新區間；已存在的區間只有在匯入涵蓋該電錶的資料時才會重新驗證。
-- 匯入時與既有正常值或人工編輯不一致的區間，目前只回報筆數，還沒有獨立的覆核佇列。
 - 平日/假日判斷固定使用 UTC+8，匯入其他時區的資料時會提出警告。
 - 同類日只用資料內 7 天，無假日行事曆。

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .auth.deps import require_admin, require_operator
@@ -17,7 +17,7 @@ from .config import (
     SPIKE_RATIO,
 )
 from .database import SessionLocal, get_db
-from .models import DataImport, Meter, TelemetryAuditLog, TelemetryEffective, User
+from .models import BackfillConflict, DataImport, Meter, TelemetryAuditLog, TelemetryEffective, User
 from .quality import (
     ALL_FLAGS,
     ANOMALY_FLAGS,
@@ -25,6 +25,7 @@ from .quality import (
     REASON_CODES,
     SYSTEM_REASON_CODES,
     AuditAction,
+    ConflictStatus,
     EditAction,
     MetricType,
     VeeStatus,
@@ -91,6 +92,9 @@ def workspace(db: Session = Depends(get_db)):
     imports = list(db.scalars(select(DataImport).order_by(DataImport.created_at.desc())))
     return {
         "demo": not imports,
+        "open_conflicts": db.scalar(
+            select(func.count()).select_from(BackfillConflict).where(BackfillConflict.status == ConflictStatus.OPEN.value)
+        ),
         "imports": [
             {"import_id": i.import_id, "created_at": i.created_at, "run_id": i.run_id,
              "source_name": i.source_name, "actor_id": i.actor_id, "result": i.result}

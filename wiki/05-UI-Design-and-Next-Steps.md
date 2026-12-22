@@ -331,7 +331,7 @@ flowchart LR
 ### 8.1 ① 延遲補傳（Backfill）
 
 > [!NOTE]
-> **已部分實作**：透過「資料體檢 → 匯入 VEE」匯入 CSV 時，會依下圖重新驗證（`validate_imported_series()`）。「請重新確認」的佇列尚未實作，目前只回報不一致的筆數；即時串流的補傳也還沒有。以下「現況」描述的是「執行驗證」按鈕的行為。
+> **已部分實作**：透過「資料體檢 → 匯入 VEE」匯入 CSV 時，會依下圖重新驗證（`validate_imported_series()`）。「請重新確認」的部分由「補傳比對」分頁處理（`backfill_conflicts`）；即時串流的補傳還沒有。以下「現況」描述的是「執行驗證」按鈕的行為。
 
 **現況**：`telemetry_raw` 已能接收重送資料（主鍵含 `ingested_at`），`load_raw_latest()` 也會讓最新到達者勝出。但 `run_validation()` 只為**還沒有 effective 列**的區間建立資料，所以斷線恢復後閘道器補傳上來的歷史資料，**不會**取代已經被標成 `MISSING` 或已經推估的值。
 
