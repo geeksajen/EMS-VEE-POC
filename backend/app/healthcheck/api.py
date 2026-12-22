@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from ..auth.deps import require_admin, require_operator
 from ..database import get_db
-from ..models import DataImport, HealthCheckRun, HealthCheckSource, User, utcnow
+from ..models import DataImport, HealthCheckRun, HealthCheckSource, MeterRules, User, utcnow
+from ..vee.rules import overrides
 from .analyze import analyze
 from .importer import DemoDataPresent, NothingToImport, import_readings
 from .parser import parse_meters, parse_readings
@@ -32,7 +33,8 @@ class RunRequest(BaseModel):
 def _run(db: Session, source: str, readings: str, meters_csv: str | None, tz: int, extra: dict | None = None) -> dict:
     parsed = parse_readings(readings, tz)
     meters = parse_meters(meters_csv, parsed.issues)
-    result = analyze(parsed, meters, tz)
+    known = {r.meter_id: overrides(r) for r in db.scalars(select(MeterRules))}
+    result = analyze(parsed, meters, tz, known)
     run_id = str(uuid.uuid4())
     params = {"tz_offset_minutes": tz, "has_meters_csv": bool(meters_csv and meters_csv.strip()), **(extra or {})}
     run = HealthCheckRun(

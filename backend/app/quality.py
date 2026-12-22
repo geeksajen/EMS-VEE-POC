@@ -88,6 +88,7 @@ class AuditAction(str, Enum):
     MANUAL_EDIT = "MANUAL_EDIT"
     MANUAL_ACCEPT = "MANUAL_ACCEPT"
     BACKFILL = "BACKFILL"
+    REVALIDATE = "REVALIDATE"  # thresholds of the meter changed
 
 
 class ConflictStatus(str, Enum):
@@ -134,5 +135,6 @@ SYSTEM_REASON_CODES = {
     "AUTO_LIKE_DAY": "系統自動：同類日平均",
     "AUTO_ALLOCATED": "系統自動：依電錶總量分攤",
     "AUTO_BACKFILL": "系統自動：補傳資料重新驗證",
+    "RULES_CHANGED": "電錶規則變更後重新驗證",
     "BACKFILL_ADOPTED": "比對後採用補傳資料",
 }

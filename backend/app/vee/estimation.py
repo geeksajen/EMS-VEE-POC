@@ -2,27 +2,28 @@
 
 * kWh outages whose total the register knows -> that total, spread over the
   outage in the shape the methods below give (see allocation.py).
-* Short runs (<= MAX_LINEAR_INTERVALS) with usable neighbours on both sides
+* Short runs (<= max_linear_intervals of the meter) with usable neighbours on both sides
   -> time-weighted linear interpolation between the two anchors.
 * Longer runs (or runs at the edge of the data)
   -> like-day average: same local time-of-day on the nearest days of the same
-     day type (weekday / weekend), using only RAW_VALID / EDITED reference
+     day type (working day / day off), using only RAW_VALID / EDITED reference
      values so estimates are never built on other estimates.
 """
 from __future__ import annotations
 
-import math
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from ..config import LIKE_DAY_MAX_DAYS, MAX_LINEAR_INTERVALS, SYSTEM_ACTOR
-from ..models import Meter, TelemetryEffective, utcnow
+from ..config import LIKE_DAY_MAX_DAYS, SYSTEM_ACTOR
+from ..models import TelemetryEffective, utcnow
 from ..quality import ANOMALY_MASK, AuditAction, MetricType, Quality, VeeStatus
+from .day_types import DayTypes, load_day_types
 from .ledger import apply_change
-from .series import USABLE_STATUSES, derive_raw_series, is_weekend, load_effective, local_date, series_keys
+from .rules import load_rules
+from .series import USABLE_STATUSES, derive_raw_series, load_effective, local_date, series_keys
 
 LIKE_DAY_SOURCE_STATUSES = {VeeStatus.RAW_VALID.value, VeeStatus.EDITED.value}
 
@@ -75,8 +76,8 @@ def linear_values(rows: list[TelemetryEffective], i0: int, i1: int) -> tuple[dic
     return out, note
 
 
-def like_day_value(by_time: dict[datetime, TelemetryEffective], t: datetime) -> LikeDayResult | None:
-    weekend = is_weekend(t)
+def like_day_value(by_time: dict[datetime, TelemetryEffective], t: datetime, days: DayTypes) -> LikeDayResult | None:
+    day_off = days.is_day_off(t)
     same, other = [], []
     for k in range(1, 29):
         for sign in (-1, 1):
@@ -84,7 +85,7 @@ def like_day_value(by_time: dict[datetime, TelemetryEffective], t: datetime) -> 
             r = by_time.get(t2)
             if r is None or r.vee_status not in LIKE_DAY_SOURCE_STATUSES or r.value is None:
                 continue
-            (same if is_weekend(t2) == weekend else other).append((k, t2, r.value))
+            (same if days.is_day_off(t2) == day_off else other).append((k, t2, r.value))
     pool = same or other
     if not pool:
         return None
@@ -107,22 +108,22 @@ def run_auto_estimation(
 
     now = utcnow()
     stats = {"runs": 0, "allocated_points": 0, "linear_points": 0, "like_day_points": 0, "skipped_points": 0}
+    days = load_day_types(db)
     for mid, mt in series_keys(db):
         if (meter_id and mid != meter_id) or (metric_type and mt != metric_type):
             continue
-        rows = load_effective(db, mid, mt)
+        rows, rules = load_effective(db, mid, mt), load_rules(db, mid)
         by_time = {r.time: r for r in rows}
         stats["runs"] += len(find_runs(rows))
         if mt == MetricType.KWH_IMPORT.value and rows:
             index = {r.time: k for k, r in enumerate(rows)}
-            rated = db.get(Meter, mid).max_rated_kw or math.inf
             for outage in find_outages((p.time, p.value) for p in derive_raw_series(db, mid, mt)):
                 free = {t for t in outage.times
                         if t in index and rows[index[t]].vee_status == VeeStatus.FAILED_UNRESOLVED.value}
                 if not free:
                     continue
                 try:
-                    share = allocate(outage, free, rows, index, rated)
+                    share = allocate(outage, free, rows, index, rules, days)
                 except CannotAllocate:
                     continue  # estimated below, without a total
                 batch = str(uuid.uuid4())
@@ -138,7 +139,7 @@ def run_auto_estimation(
         for i0, i1 in find_runs(rows):
             batch = str(uuid.uuid4())
             length = i1 - i0 + 1
-            lin = linear_values(rows, i0, i1) if length <= MAX_LINEAR_INTERVALS else None
+            lin = linear_values(rows, i0, i1) if length <= rules.max_linear_intervals else None
             if lin is not None:
                 values, note = lin
                 for k, v in values.items():
@@ -155,7 +156,7 @@ def run_auto_estimation(
             # Long run (or no anchors): like-day per point, linear as fallback
             fallback = linear_values(rows, i0, i1)
             for k in range(i0, i1 + 1):
-                ld = like_day_value(by_time, rows[k].time)
+                ld = like_day_value(by_time, rows[k].time, days)
                 if ld is not None:
                     v, method, code = ld.value, Quality.EST_LIKE_DAY, "AUTO_LIKE_DAY"
                     comment = f"自動同類日平均（連續 {length} 筆）；參考日 {', '.join(ld.dates)}"

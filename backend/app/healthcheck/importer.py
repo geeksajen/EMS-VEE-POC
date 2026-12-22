@@ -112,7 +112,7 @@ def _clear_workspace(db: Session) -> None:
 
 def _upsert_meters(db: Session, meter_ids: list[str], master: dict[str, MeterInfo], warnings: list[str]) -> int:
     """Create the meters found in the file; refresh known ones from the master CSV."""
-    created = 0
+    created, rerated = 0, []
     for mid in meter_ids:
         info = master.get(mid)
         rated = info.max_rated_kw if info and info.max_rated_kw and info.max_rated_kw > 0 else None
@@ -124,6 +124,8 @@ def _upsert_meters(db: Session, meter_ids: list[str], master: dict[str, MeterInf
         elif info:
             meter.name = info.name
             meter.is_main_meter = info.is_main_meter
+            if rated and meter.max_rated_kw and rated != meter.max_rated_kw:
+                rerated.append(f"{mid} {meter.max_rated_kw:g} → {rated:g} kW")
             meter.max_rated_kw = rated or meter.max_rated_kw
     db.flush()  # parents must exist before the self-referencing key is set
 
@@ -138,6 +140,8 @@ def _upsert_meters(db: Session, meter_ids: list[str], master: dict[str, MeterInf
         db.get(Meter, mid).parent_meter_id = parent
     db.flush()
 
+    if rerated:
+        warnings.append(f"依電錶主檔更新額定功率：{'、'.join(rerated)}；檔案以外的既有區間沒有重新判斷")
     if orphans:
         warnings.append(f"找不到上層電錶，已略過上下層關係：{'、'.join(orphans)}")
     unrated = [mid for mid in meter_ids if db.get(Meter, mid).max_rated_kw is None]

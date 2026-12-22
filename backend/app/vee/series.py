@@ -119,7 +119,3 @@ def load_effective(db: Session, meter_id: str, metric_type: str) -> list[Telemet
 
 def local_date(t: datetime):
     return (t + SITE_UTC_OFFSET).date()
-
-
-def is_weekend(t: datetime) -> bool:
-    return (t + SITE_UTC_OFFSET).weekday() >= 5

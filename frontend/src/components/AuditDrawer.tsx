@@ -37,6 +37,7 @@ const ACTION_COLOR: Record<AuditAction, "ESTIMATED" | "EDITED" | "RAW_VALID"> = 
   MANUAL_EDIT: "EDITED",
   MANUAL_ACCEPT: "RAW_VALID",
   BACKFILL: "RAW_VALID",
+  REVALIDATE: "EDITED",
 };
 
 export default function AuditDrawer({ open, meter, metric, selection, refreshKey, reasonLabels, dark, onClose, onFocus }: Props) {

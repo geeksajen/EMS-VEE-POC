@@ -68,6 +68,7 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
   MANUAL_EDIT: "人工編輯",
   MANUAL_ACCEPT: "人工核准",
   BACKFILL: "補傳資料更新",
+  REVALIDATE: "規則變更重新驗證",
 };
 
 /** Suggested reason code per anomaly – shown as a hint, never pre-selected. */

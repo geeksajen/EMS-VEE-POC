@@ -1,7 +1,7 @@
 export type MetricType = "kWh_import" | "kW_demand";
 export type VeeStatus = "RAW_VALID" | "ESTIMATED" | "EDITED" | "FAILED_UNRESOLVED";
 export type EditAction = "ACCEPT_RAW" | "ESTIMATE_LINEAR" | "ESTIMATE_LIKE_DAY" | "ESTIMATE_ALLOCATE" | "MANUAL_OVERRIDE";
-export type AuditAction = "ESTIMATE_AUTO" | "MANUAL_EDIT" | "MANUAL_ACCEPT" | "BACKFILL";
+export type AuditAction = "ESTIMATE_AUTO" | "MANUAL_EDIT" | "MANUAL_ACCEPT" | "BACKFILL" | "REVALIDATE";
 
 export interface Meter {
   meter_id: string;
@@ -11,6 +11,36 @@ export interface Meter {
   is_main_meter: boolean;
   parent_meter_id: string | null;
   ct_ratio: number;
+}
+
+/** null = site default; for max_rated_kw null = unknown */
+export interface RuleSet {
+  max_rated_kw: number | null;
+  flatline_min_intervals: number | null;
+  spike_ratio: number | null;
+  kwh_range_tolerance: number | null;
+  max_linear_intervals: number | null;
+}
+
+export interface MeterRules extends RuleSet {
+  meter_id: string;
+  name: string;
+  updated_by: string | null;
+  updated_at: string | null;
+}
+
+export interface RuleImpact {
+  changed: string[];
+  flagged: number;
+  cleared: number;
+  reclassified: number;
+  protected: number;
+}
+
+export interface CalendarDay {
+  day: string;
+  day_off: boolean;
+  name: string;
 }
 
 export interface Workspace {

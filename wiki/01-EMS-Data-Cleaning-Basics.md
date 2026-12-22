@@ -244,7 +244,7 @@ class UTCDateTime(TypeDecorator):
 |---|---|---|
 | 儲存、排序、主鍵、跨站點比較 | **UTC** | 所有 `UTCDateTime` 欄位 |
 | 負載曲線（上班時段） | 當地時間 | `seed_data.py` 的 `local(i)` |
-| 平日 / 假日判斷（同類日推估） | 當地時間 | `series.py` 的 `is_weekend()` |
+| 平日 / 假日判斷（同類日推估） | 當地時間 | `day_types.py` 的 `is_day_off()`（週末加上假日行事曆） |
 | 「某一天」的範圍 | 當地時間 | `series.py` 的 `local_date()`、`seed_data.py` 的 `default_window()` |
 
 ```python

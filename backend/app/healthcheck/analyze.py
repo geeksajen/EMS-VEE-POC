@@ -19,6 +19,7 @@ from statistics import median
 
 from ..config import INTERVAL
 from ..quality import MetricType, Quality, anomaly_names
+from ..vee.rules import Rules
 from ..vee.series import RawPoint, derive_points
 from ..vee.validation import evaluate
 from .parser import MeterInfo, ParsedReadings
@@ -219,7 +220,12 @@ def _balance(series: dict[tuple[str, str], _Series], meters: dict[str, MeterInfo
     return out
 
 
-def analyze(parsed: ParsedReadings, meters: dict[str, MeterInfo], tz_offset_minutes: int = 480) -> dict:
+def analyze(
+    parsed: ParsedReadings, meters: dict[str, MeterInfo], tz_offset_minutes: int = 480,
+    overrides: dict[str, dict] | None = None,
+) -> dict:
+    """`overrides`: thresholds set in VEE for meters it already knows, so the
+    diagnosis matches what an import will do."""
     tz = timezone(timedelta(minutes=tz_offset_minutes))
     base = {"import_issues": parsed.issues.as_dict(), "rows_total": parsed.rows_total, "rows_used": parsed.rows_used}
     if not parsed.series:
@@ -252,7 +258,7 @@ def analyze(parsed: ParsedReadings, meters: dict[str, MeterInfo], tz_offset_minu
             m = info[mid]
             rated = m.max_rated_kw if m.max_rated_kw else math.inf
             pts = derive_points(raw, metric, metric_start[metric], gend)
-            codes = evaluate(pts, metric, rated)
+            codes = evaluate(pts, metric, Rules(rated_kw=rated).override((overrides or {}).get(mid, {})))
             s = _Series(m, metric, pts, codes, tz)
             series[(mid, metric)] = s
 

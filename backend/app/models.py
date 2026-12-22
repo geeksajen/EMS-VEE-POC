@@ -11,12 +11,13 @@ Designed with PostgreSQL / TimescaleDB in mind (see ../schema_postgres.sql):
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
     DDL,
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -77,6 +78,30 @@ class Meter(Base):
     )
     ct_ratio: Mapped[float] = mapped_column(Float, default=1.0)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class MeterRules(Base):
+    """Thresholds that differ from the site defaults (NULL = default), see vee.rules."""
+
+    __tablename__ = "meter_rules"
+
+    meter_id: Mapped[str] = mapped_column(String(64), ForeignKey("meters.meter_id"), primary_key=True)
+    flatline_min_intervals: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    spike_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    kwh_range_tolerance: Mapped[float | None] = mapped_column(Float, nullable=True)
+    max_linear_intervals: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_by: Mapped[str] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class CalendarDay(Base):
+    """Local days that differ from Mon-Fri working, Sat-Sun off. Survives a data reset."""
+
+    __tablename__ = "calendar_days"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    day_off: Mapped[bool] = mapped_column(Boolean)
+    name: Mapped[str] = mapped_column(String(64), default="")
 
 
 class TelemetryRaw(Base):
@@ -284,7 +309,7 @@ class SecurityLog(Base):
 
 VEE_TABLES = [
     Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__,
-    DataImport.__table__, BackfillConflict.__table__, MonthClosing.__table__,
+    DataImport.__table__, BackfillConflict.__table__, MonthClosing.__table__, MeterRules.__table__,
 ]
 
 

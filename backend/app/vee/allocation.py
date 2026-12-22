@@ -12,9 +12,10 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
-from ..config import KWH_RANGE_TOLERANCE, MAX_LINEAR_INTERVALS
 from ..models import TelemetryEffective
+from .day_types import DayTypes
 from .estimation import like_day_value, linear_values
+from .rules import Rules
 
 DECIMALS = 4  # as stored by ledger.apply_change
 
@@ -48,15 +49,12 @@ def find_outages(series: Iterable[tuple[datetime, float | None]]) -> list[Outage
     return out
 
 
-def interval_limit(rated_kw: float) -> float:
-    return rated_kw * 0.25 * KWH_RANGE_TOLERANCE
-
-
 def allocate(
-    outage: Outage, free: set[datetime], rows: list[TelemetryEffective], index: dict[datetime, int], rated_kw: float
+    outage: Outage, free: set[datetime], rows: list[TelemetryEffective], index: dict[datetime, int],
+    rules: Rules, days: DayTypes,
 ) -> Allocation:
     """Values for the `free` intervals of the outage; the others keep theirs and count towards the total."""
-    limit = interval_limit(rated_kw)
+    limit = rules.kwh_limit
     if any(t not in index for t in outage.times):
         raise CannotAllocate("斷線期間有部分區間還沒有驗證")
     if outage.total < 0:
@@ -71,7 +69,7 @@ def allocate(
     if rest < 0 or rest > limit * len(todo):
         raise CannotAllocate("斷線期間已有的數值和電錶總量對不上，無法分攤剩下的電量")
 
-    shape, name = _shape(todo, rows, index)
+    shape, name = _shape(todo, rows, index, rules, days)
     weight = sum(shape.values())
     values = {t: v * rest / weight for t, v in shape.items()} if weight > 0 else {}
     if not values or max(values.values()) > limit:
@@ -89,14 +87,16 @@ def allocate(
     return Allocation(values, note)
 
 
-def _shape(todo: list[datetime], rows: list[TelemetryEffective], index: dict[datetime, int]) -> tuple[dict, str]:
+def _shape(
+    todo: list[datetime], rows: list[TelemetryEffective], index: dict[datetime, int], rules: Rules, days: DayTypes
+) -> tuple[dict, str]:
     """The same methods as without a known total: linear for short outages, like-day for longer ones."""
     linear = linear_values(rows, index[todo[0]], index[todo[-1]])
     by_line = {t: max(linear[0][index[t]], 0.0) for t in todo} if linear else {}
-    if by_line and len(todo) <= MAX_LINEAR_INTERVALS:
+    if by_line and len(todo) <= rules.max_linear_intervals:
         return by_line, "線性內插的形狀"
     by_time = {r.time: r for r in rows}
-    like = {t: like_day_value(by_time, t) for t in todo}
+    like = {t: like_day_value(by_time, t, days) for t in todo}
     if all(like.values()):
         return {t: max(v.value, 0.0) for t, v in like.items()}, "同類日的形狀"
     return by_line, "線性內插的形狀"

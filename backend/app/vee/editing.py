@@ -5,7 +5,6 @@ and is written through ledger.apply_change, i.e. one audit row per point.
 """
 from __future__ import annotations
 
-import math
 import uuid
 
 from fastapi import HTTPException
@@ -16,15 +15,16 @@ from ..models import BackfillConflict, Meter, utcnow
 from ..quality import ANOMALY_MASK, AuditAction, ConflictStatus, EditAction, MetricType, Quality, VeeStatus
 from ..schemas import EditRequest, EditResult, SkippedPoint
 from .allocation import CannotAllocate, allocate, find_outages
+from .day_types import load_day_types
 from .estimation import estimate_quality, like_day_value, linear_values
 from .freeze import frozen_months
 from .ledger import apply_change
+from .rules import load_rules
 from .series import derive_raw_series, load_effective
 
 
 def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
-    meter = db.get(Meter, req.meter_id)
-    if meter is None:
+    if db.get(Meter, req.meter_id) is None:
         raise HTTPException(404, f"meter {req.meter_id} not found")
     metric = req.metric_type.value
     rows = load_effective(db, req.meter_id, metric)
@@ -78,9 +78,9 @@ def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
                   AuditAction.MANUAL_EDIT, f"[線性內插] {req.comment}（{note}）")
 
     elif req.action == EditAction.ESTIMATE_LIKE_DAY:
-        by_time = {r.time: r for r in rows}
+        by_time, days = {r.time: r for r in rows}, load_day_types(db)
         for k in idx:
-            ld = like_day_value(by_time, rows[k].time)
+            ld = like_day_value(by_time, rows[k].time, days)
             if ld is None:
                 skipped.append(SkippedPoint(time=rows[k].time, reason="no like-day reference available"))
                 continue
@@ -94,6 +94,7 @@ def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
             raise HTTPException(422, "只有 kWh 有累積讀數，可以依電錶總量分攤")
         index = {r.time: k for k, r in enumerate(rows)}
         selected = {rows[k].time for k in idx}
+        rules, days = load_rules(db, req.meter_id), load_day_types(db)
         outages = [o for o in find_outages((p.time, p.value) for p in derive_raw_series(db, req.meter_id, metric))
                    if selected & set(o.times)]
         if not outages:
@@ -101,7 +102,7 @@ def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
         for o in outages:
             free = selected & set(o.times)
             try:
-                share = allocate(o, free, rows, index, meter.max_rated_kw or math.inf)
+                share = allocate(o, free, rows, index, rules, days)
             except CannotAllocate as e:
                 raise HTTPException(422, str(e)) from e
             for t, v in share.values.items():

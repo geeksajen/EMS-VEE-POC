@@ -1,5 +1,6 @@
 import type {
   AuditRecord,
+  CalendarDay,
   ClosingStep,
   Conflict,
   EditRequest,
@@ -8,10 +9,13 @@ import type {
   Kpi,
   Meta,
   Meter,
+  MeterRules,
   MetricType,
   MonthlyReport,
   ReportMonth,
   Role,
+  RuleImpact,
+  RuleSet,
   SecurityEvent,
   TelemetrySeries,
   User,
@@ -94,6 +98,14 @@ export const api = {
     post<unknown>(`/api/closings/${closing_id}/${step}`, { comment }),
   exportUrl: (p: { start: string; end: string; meter_id?: string; metric_type?: string }) =>
     `/api/export/telemetry.csv${qs(p)}`,
+  rules: () => request<{ defaults: Omit<RuleSet, "max_rated_kw">; meters: MeterRules[] }>("/api/rules"),
+  previewRules: (meter_id: string, r: RuleSet) => post<RuleImpact>(`/api/rules/${encodeURIComponent(meter_id)}/preview`, r),
+  saveRules: (meter_id: string, r: RuleSet) => post<RuleImpact>(`/api/rules/${encodeURIComponent(meter_id)}`, r, "PUT"),
+  calendar: () => request<CalendarDay[]>("/api/calendar"),
+  saveDay: (d: CalendarDay) => post<CalendarDay>("/api/calendar", d, "PUT"),
+  deleteDay: (day: string) => request<unknown>(`/api/calendar/${day}`, { method: "DELETE" }),
+  importCalendar: (csv: string) =>
+    post<{ first: string; last: string; holidays: number; workdays: number }>("/api/calendar/import", { csv }),
   kpi: (meter_id?: string) => request<Kpi>(`/api/kpi${qs({ meter_id })}`),
   exceptions: (p: { meter_id?: string; metric_type?: string; anomaly?: string; status?: VeeStatus[] }) =>
     request<ExceptionEvent[]>(`/api/exceptions${qs(p)}`),

@@ -135,6 +135,9 @@ def linear_values(rows: list[TelemetryEffective], i0: int, i1: int) -> tuple[dic
 
 ## 3. 同類日平均（Like-Day Average）
 
+> [!NOTE]
+> 日型判斷現在由 `day_types.py` 的 `is_day_off()` 負責：週末加上假日行事曆的例外（國定假日、廠休、補班日）。下方程式碼中的 `is_weekend()` 是改版前的寫法，其餘邏輯不變。
+
 ### 3.1 原理
 
 建築物的用電有很強的**週期性**：平日早上 8 點開始爬升、下午 2 點空調最高、晚上下降；假日則平緩得多。所以「缺口那段時間應該是多少」，最好的參考是**其他相同類型日子的相同時段**。

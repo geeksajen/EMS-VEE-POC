@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import AccountMenu from "./auth/AccountMenu";
 import ReportPage from "./report/ReportPage";
+import SettingsPage from "./settings/SettingsPage";
 import UsersPage from "./auth/UsersPage";
 import AuditDrawer from "./components/AuditDrawer";
 import ConflictsPage from "./components/ConflictsPage";
@@ -31,7 +32,7 @@ const DAY = 24 * 3600 * 1000;
 
 type Toast = { kind: "ok" | "err"; text: string } | null;
 
-type View = "review" | "conflicts" | "health" | "report" | "users";
+type View = "review" | "conflicts" | "health" | "report" | "settings" | "users";
 
 export default function App({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const canWrite = user.role !== "viewer";
@@ -209,7 +210,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
           </div>
         </div>
         <nav className="ml-4 flex overflow-hidden rounded-lg border border-slate-200 text-sm dark:border-slate-700" aria-label="功能">
-          {([["review", "VEE 覆核"], ["conflicts", "補傳比對"], ["health", "資料體檢"], ["report", "月報與匯出"], ...(isAdmin ? [["users", "使用者"]] : [])] as [View, string][]).map(([v, label]) => (
+          {([["review", "VEE 覆核"], ["conflicts", "補傳比對"], ["health", "資料體檢"], ["report", "月報與匯出"], ["settings", "規則與行事曆"], ...(isAdmin ? [["users", "使用者"]] : [])] as [View, string][]).map(([v, label]) => (
             <button
               key={v}
               onClick={() => setView(v)}
@@ -281,6 +282,8 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
 
       {view === "users" && isAdmin ? <UsersPage me={user} /> : view === "report" ? (
         <ReportPage user={user} dark={dark} meters={meters} reasonLabels={reasonLabels} onClosing={refresh} />
+      ) : view === "settings" ? (
+        <SettingsPage canEdit={isAdmin} onChanged={refresh} />
       ) : view === "conflicts" ? (
         <ConflictsPage
           dark={dark}

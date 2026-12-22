@@ -152,6 +152,25 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 - 解鎖後，核准過的版本仍保留，可隨時下載該版 Excel。每個動作也會寫入唯寫不可變的 `security_log`。
 - 重置資料，或首次匯入取代模擬資料時，月結紀錄會一併刪除。
 
+## 規則與行事曆
+
+![規則與行事曆：變更前先預覽影響](docs/screenshots/13-rules-calendar.png)
+
+所有人都能查看「規則與行事曆」分頁，只有管理員可以修改。
+
+**各電錶的規則：** 額定 kW、凍結值筆數（0 表示不檢查，適合夜間不用電的充電樁這類電錶）、斷線後的尖峰倍數、kWh 容許倍數、線性內插上限。留空就用預設值。
+
+- 儲存前可以先「預覽影響」，看有多少區間會變成異常或恢復原始值。
+- 儲存後會重新判斷這顆電錶的現有資料，並寫入稽核（`REVALIDATE`）。人工決定過、補傳比對中或決定保留，以及已月結的區間不會改變。
+- 資料體檢會對同編號的電錶套用相同的凍結、尖峰與容許倍數。
+- 匯入的電錶主檔若有不同的額定功率，會以主檔為準並提出提醒。
+
+**假日行事曆：** 可以匯入[人事行政總處的辦公日曆表](https://data.gov.tw/dataset/14718)（CSV 一般版），或單獨新增廠休、補班日。
+
+- 同類日推估用放假日對放假日、上班日對上班日。
+- 匯入會取代檔案涵蓋期間的設定。重置資料不會刪除行事曆。
+- 修改行事曆不會自動改變已推估的值，需要時請重新套用同類日平均。
+
 ## 登入與權限
 
 所有頁面與 API 都需要登入（只有 `/api/health` 例外）。稽核紀錄的操作人由登入身分決定，前端無法指定。
@@ -160,7 +179,7 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 |---|---|
 | 檢視 `viewer` | 看資料、異常、體檢結果與稽核紀錄 |
 | 操作 `operator` | 另外可以體檢、匯入、驗證、推估與編輯 |
-| 管理員 `admin` | 另外可以管理使用者、刪除體檢紀錄、重置資料 |
+| 管理員 `admin` | 另外可以管理使用者、修改規則與行事曆、刪除體檢紀錄、重置資料 |
 
 - 管理員在「使用者」分頁新增帳號，系統產生一次性密碼，本人第一次登入必須更換。
 - 帳號只能停用、不能刪除，避免同一個帳號名稱日後換人使用，讓稽核紀錄失真。停用或重設密碼會立刻登出對方。
@@ -192,6 +211,7 @@ ems-vee-poc/
 │   │   ├── models.py             資料表 + 不可變 trigger
 │   │   ├── quality.py            quality_code bitmask、狀態、reason codes
 │   │   ├── config.py             VEE 規則參數
+│   │   ├── settings.py           各電錶規則與假日行事曆
 │   │   ├── reports/              月報、Excel 與 CSV 匯出
 │   │   └── vee/
 │   │       ├── series.py         時間網格、kWh 累積值 → 區間電量
@@ -300,7 +320,9 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 
 低位元組＝「為什麼可疑」（推估/編輯後仍保留），高位元組＝「做了什麼處理」。
 
-### VEE 規則（[backend/app/config.py](backend/app/config.py)）
+### VEE 規則（預設值在 [backend/app/config.py](backend/app/config.py)）
+以下是預設門檻，可以在「規則與行事曆」為每顆電錶調整。
+
 | 規則 | 條件 |
 |---|---|
 | MISSING | 預期區間沒有讀值 |
@@ -309,7 +331,7 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | FLATLINE | 連續 ≥ 8 筆（2h）完全相同的非零 kW |
 | SPIKE | 斷線後第一筆：kW > 2.5 × 斷線前 8 筆中位數；kWh 一律標記（差分跨越多個區間） |
 | 斷線分攤 | kWh 斷線且前後讀數差可信 → 把讀數差分到各區間，形狀依下列推估方式 |
-| 推估方式 | 連續 ≤ 4 筆（1h）且前後有可用值 → 線性內插；否則 → 同類日（平日/假日）同時段平均，最多 5 天，只取 RAW_VALID/EDITED 當參考（不拿推估值推估） |
+| 推估方式 | 連續 ≤ 4 筆（1h）且前後有可用值 → 線性內插；否則 → 同類日（上班日/放假日，依行事曆）同時段平均，最多 5 天，只取 RAW_VALID/EDITED 當參考（不拿推估值推估） |
 
 驗證是**增量且冪等**的：只為還沒有 effective 列的區間建立資料，重跑不會覆蓋人工編輯。
 
@@ -341,6 +363,10 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | POST | `/api/edits` | 人工編輯（`ACCEPT_RAW` / `ESTIMATE_LINEAR` / `ESTIMATE_LIKE_DAY` / `ESTIMATE_ALLOCATE` / `MANUAL_OVERRIDE`），`reason_code` + `comment` 必填 |
 | GET | `/api/conflicts?resolved=false` | 補傳不一致的區間（待處理 / 已處理） |
 | POST | `/api/conflicts/resolve` | 決定保留（`KEEP`）或採用（`ADOPT`），`comment` 必填 |
+| GET | `/api/rules` | 各電錶的規則與預設值 |
+| POST / PUT | `/api/rules/{meter_id}/preview`、`/api/rules/{meter_id}` | 預覽影響、儲存並重新判斷（管理員） |
+| GET / PUT / DELETE | `/api/calendar`、`/api/calendar/{day}` | 假日行事曆（修改限管理員） |
+| POST | `/api/calendar/import` | 匯入辦公日曆表 CSV（管理員） |
 | GET | `/api/reports/months` | 有資料的月份 |
 | GET | `/api/reports/monthly?month=YYYY-MM` | 月報與月結狀態 |
 | GET | `/api/reports/monthly.xlsx?month=YYYY-MM&closing_id=` | 月報 Excel（`closing_id` 可指定過去核准的版本） |
@@ -369,4 +395,4 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 - 斷線分攤只處理 kWh，不會同步調整同時段推估的 kW。
 - 「執行驗證」只處理新區間；已存在的區間只有在匯入涵蓋該電錶的資料時才會重新驗證。
 - 平日/假日判斷固定使用 UTC+8，匯入其他時區的資料時會提出警告。
-- 同類日只用資料內 7 天，無假日行事曆。
+- 規則變更不會記錄生效日期，一律套用到整段未鎖定的資料。
