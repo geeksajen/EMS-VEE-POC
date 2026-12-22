@@ -90,7 +90,6 @@ class EditRequest(BaseModel):
     action: EditAction
     reason_code: str
     comment: str = Field(..., min_length=1)
-    actor_id: str = Field("operator", min_length=1, max_length=64)
     # MANUAL_OVERRIDE parameters – exactly one of value / scale_factor
     value: float | None = None
     scale_factor: float | None = None

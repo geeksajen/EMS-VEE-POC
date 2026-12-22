@@ -9,8 +9,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from ..auth.deps import require_admin, require_operator
 from ..database import get_db
-from ..models import DataImport, HealthCheckRun, HealthCheckSource, utcnow
+from ..models import DataImport, HealthCheckRun, HealthCheckSource, User, utcnow
 from .analyze import analyze
 from .importer import DemoDataPresent, NothingToImport, import_readings
 from .parser import parse_meters, parse_readings
@@ -60,12 +61,12 @@ def _full(db: Session, run: HealthCheckRun) -> dict:
             "params": run.params, **run.result}
 
 
-@router.post("/runs")
+@router.post("/runs", dependencies=[Depends(require_operator)])
 def create_run(req: RunRequest, db: Session = Depends(get_db)):
     return _run(db, req.source_name, req.readings_csv, req.meters_csv, req.tz_offset_minutes)
 
 
-@router.post("/runs/sample")
+@router.post("/runs/sample", dependencies=[Depends(require_operator)])
 def create_sample_run(days: int = Query(30, ge=14, le=90), seed: int = 7, db: Session = Depends(get_db)):
     readings, meters_csv, injections = generate(days=days, seed=seed)
     return _run(db, f"模擬資料（{days} 天，seed {seed}）", readings, meters_csv, 480,
@@ -88,12 +89,13 @@ def get_run(run_id: str, db: Session = Depends(get_db)):
 
 
 class ImportRequest(BaseModel):
-    actor_id: str = Field(..., min_length=1, max_length=64)
     replace_demo: bool = Field(False, description="allow the generated demo data to be removed")
 
 
 @router.post("/runs/{run_id}/import")
-def import_run(run_id: str, req: ImportRequest, db: Session = Depends(get_db)):
+def import_run(
+    run_id: str, req: ImportRequest, user: User = Depends(require_operator), db: Session = Depends(get_db)
+):
     """Load the CSV of a health check into the VEE tables and validate it there."""
     run = db.get(HealthCheckRun, run_id)
     if run is None:
@@ -101,12 +103,9 @@ def import_run(run_id: str, req: ImportRequest, db: Session = Depends(get_db)):
     source = db.get(HealthCheckSource, run_id)
     if source is None:
         raise HTTPException(409, "這筆體檢是舊版建立的，沒有保存原始檔案；請重新上傳 CSV 體檢後再匯入")
-    actor = req.actor_id.strip()
-    if not actor:
-        raise HTTPException(422, "請填寫操作人員")
     try:
         return import_readings(
-            db, run_id=run_id, source_name=run.source_name, actor_id=actor,
+            db, run_id=run_id, source_name=run.source_name, actor_id=user.username,
             readings=gzip.decompress(source.readings_gz).decode("utf-8"),
             meters_csv=gzip.decompress(source.meters_gz).decode("utf-8") if source.meters_gz else None,
             tz_offset_minutes=run.params["tz_offset_minutes"], replace_demo=req.replace_demo,
@@ -120,7 +119,7 @@ def import_run(run_id: str, req: ImportRequest, db: Session = Depends(get_db)):
         raise
 
 
-@router.delete("/runs/{run_id}")
+@router.delete("/runs/{run_id}", dependencies=[Depends(require_admin)])
 def delete_run(run_id: str, db: Session = Depends(get_db)):
     run = db.get(HealthCheckRun, run_id)
     if run is None:

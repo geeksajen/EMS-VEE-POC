@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
+import AccountMenu from "./auth/AccountMenu";
+import UsersPage from "./auth/UsersPage";
 import AuditDrawer from "./components/AuditDrawer";
 import EditDialog from "./components/EditDialog";
 import EditToolbar from "./components/EditToolbar";
@@ -19,6 +21,7 @@ import type {
   MetricType,
   Selection,
   TelemetrySeries,
+  User,
   Workspace,
 } from "./types";
 
@@ -26,9 +29,13 @@ const DAY = 24 * 3600 * 1000;
 
 type Toast = { kind: "ok" | "err"; text: string } | null;
 
-export default function App() {
+type View = "review" | "health" | "users";
+
+export default function App({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+  const canWrite = user.role !== "viewer";
+  const isAdmin = user.role === "admin";
   const [dark, setDark] = useState(() => localStorage.getItem("ems-vee.theme") === "dark");
-  const [view, setView] = useState<"review" | "health">(() =>
+  const [view, setView] = useState<View>(() =>
     localStorage.getItem("ems-vee.view") === "health" ? "health" : "review",
   );
   useEffect(() => localStorage.setItem("ems-vee.view", view), [view]);
@@ -199,7 +206,7 @@ export default function App() {
           </div>
         </div>
         <nav className="ml-4 flex overflow-hidden rounded-lg border border-slate-200 text-sm dark:border-slate-700" aria-label="功能">
-          {([["review", "VEE 覆核"], ["health", "資料體檢"]] as const).map(([v, label]) => (
+          {([["review", "VEE 覆核"], ["health", "資料體檢"], ...(isAdmin ? [["users", "使用者"]] : [])] as [View, string][]).map(([v, label]) => (
             <button
               key={v}
               onClick={() => setView(v)}
@@ -211,7 +218,7 @@ export default function App() {
           ))}
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {view === "review" && (<>
+          {view === "review" && canWrite && (<>
           <button
             className="btn btn-ghost"
             disabled={!!busy}
@@ -232,7 +239,7 @@ export default function App() {
           >
             {busy === "自動推估" ? "推估中…" : "⚙ 執行自動推估"}
           </button>
-          <button
+          {isAdmin && <button
             className="btn btn-danger"
             disabled={!!busy || !workspace}
             onClick={() => {
@@ -247,11 +254,12 @@ export default function App() {
             }}
           >
             {busy === "重置資料" ? "重置中…" : "↺ 重置 Mock 資料"}
-          </button>
+          </button>}
           </>)}
           <button className="btn btn-ghost !px-2.5" onClick={() => setDark((d) => !d)} title="切換深色／淺色">
             {dark ? "☀" : "☾"}
           </button>
+          <AccountMenu user={user} onSignOut={onSignOut} />
         </div>
       </header>
 
@@ -262,9 +270,10 @@ export default function App() {
         </div>
       )}
 
-      {view === "health" ? (
+      {view === "users" && isAdmin ? <UsersPage me={user} /> : view === "health" ? (
         <HealthCheckPage
           dark={dark}
+          role={user.role}
           demo={workspace?.demo ?? false}
           onImported={() => {
             setSelection(null);
@@ -376,6 +385,7 @@ export default function App() {
             selection={selection}
             points={selectedPoints}
             dark={dark}
+            readOnly={!canWrite}
             onAction={setDialog}
             onClear={() => {
               setSelection(null);
@@ -395,6 +405,7 @@ export default function App() {
           points={selectedPoints}
           reasonCodes={meta.reason_codes}
           dark={dark}
+          actor={`${user.display_name}（${user.username}）`}
           onClose={() => setDialog(null)}
           onSubmit={submitEdit}
         />

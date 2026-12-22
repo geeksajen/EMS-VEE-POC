@@ -18,7 +18,7 @@ from .ledger import apply_change
 from .series import derive_raw_series, load_effective
 
 
-def apply_edit(db: Session, req: EditRequest) -> EditResult:
+def apply_edit(db: Session, req: EditRequest, actor: str) -> EditResult:
     if db.get(Meter, req.meter_id) is None:
         raise HTTPException(404, f"meter {req.meter_id} not found")
     metric = req.metric_type.value
@@ -30,7 +30,6 @@ def apply_edit(db: Session, req: EditRequest) -> EditResult:
 
     now = utcnow()
     batch = str(uuid.uuid4())
-    actor = req.actor_id.strip()
     skipped: list[SkippedPoint] = []
     updated = 0
 

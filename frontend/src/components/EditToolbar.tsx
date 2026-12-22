@@ -5,6 +5,7 @@ interface Props {
   selection: Selection | null;
   points: TelemetryPoint[];
   dark: boolean;
+  readOnly: boolean;
   onAction: (a: EditAction) => void;
   onClear: () => void;
 }
@@ -16,7 +17,7 @@ const ACTIONS: { action: EditAction; icon: string; hint: string }[] = [
   { action: "MANUAL_OVERRIDE", icon: "✎", hint: "輸入新數值或乘上係數" },
 ];
 
-export default function EditToolbar({ selection, points, dark, onAction, onClear }: Props) {
+export default function EditToolbar({ selection, points, dark, readOnly, onAction, onClear }: Props) {
   const C = STATUS_COLORS[dark ? "dark" : "light"];
   const counts = points.reduce<Partial<Record<VeeStatus, number>>>((acc, p) => {
     acc[p.vee_status] = (acc[p.vee_status] ?? 0) + 1;
@@ -46,7 +47,8 @@ export default function EditToolbar({ selection, points, dark, onAction, onClear
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        {ACTIONS.map(({ action, icon, hint }) => (
+        {readOnly && <span className="text-sm text-slate-500 dark:text-slate-400">你的帳號只能檢視</span>}
+        {!readOnly && ACTIONS.map(({ action, icon, hint }) => (
           <button
             key={action}
             className={`btn ${action === "MANUAL_OVERRIDE" ? "btn-primary" : "btn-ghost"}`}

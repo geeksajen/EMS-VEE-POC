@@ -85,7 +85,7 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 
 ![體檢後匯入 VEE](docs/screenshots/08-import-vee.png)
 
-在體檢結果頂部按「匯入 VEE」並填寫操作人員，同一份 CSV 會寫入 `telemetry_raw` 並立即驗證，之後就能在「VEE 覆核」處理異常。
+在體檢結果頂部按「匯入 VEE」，同一份 CSV 會寫入 `telemetry_raw` 並立即驗證，之後就能在「VEE 覆核」處理異常。
 
 - **第一次匯入會清除模擬資料**（含模擬資料上的編輯與稽核紀錄），畫面會先請你確認；之後的匯入都是累加。
 - **相同的讀值會略過**，重複匯入同一個檔案不會改變任何資料。
@@ -93,6 +93,22 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 - **沒有電錶主檔也能匯入**，但沒有額定功率的電錶會略過「超過額定」檢查。
 - 體檢時上傳的 CSV 會壓縮保存在 `healthcheck_sources`，刪除該筆體檢紀錄時一併刪除。舊版建立的體檢紀錄沒有保存檔案，需重新上傳才能匯入。
 - 有匯入資料時，「重置 Mock 資料」會額外警告；API 需帶 `force=true` 才會刪除。
+
+## 登入與權限
+
+所有頁面與 API 都需要登入（只有 `/api/health` 例外）。稽核紀錄的操作人由登入身分決定，前端無法指定。
+
+| 角色 | 可以做的事 |
+|---|---|
+| 檢視 `viewer` | 看資料、異常、體檢結果與稽核紀錄 |
+| 操作 `operator` | 另外可以體檢、匯入、驗證、推估與編輯 |
+| 管理員 `admin` | 另外可以管理使用者、刪除體檢紀錄、重置資料 |
+
+- 管理員在「使用者」分頁新增帳號，系統產生一次性密碼，本人第一次登入必須更換。
+- 帳號只能停用、不能刪除，避免同一個帳號名稱日後換人使用，讓稽核紀錄失真。停用或重設密碼會立刻登出對方。
+- 登入 12 小時後過期；同一帳號 5 分鐘內失敗 5 次會暫停登入。
+- 登入、帳號變更與重置資料會寫入 `security_log`（唯寫不可變），重置 Mock 資料不會清除它。
+- 密碼以 scrypt 雜湊保存，登入 cookie 為 `HttpOnly` + `SameSite=Strict`。若 HTTPS 在前方的 proxy 結束，請設定 `EMS_COOKIE_SECURE=1`。
 
 ## 官方網站
 
@@ -145,7 +161,7 @@ python -m venv .venv
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
-首次啟動若資料庫是空的，會自動產生 Mock 資料並執行驗證。API 文件：http://127.0.0.1:8000/docs
+首次啟動若資料庫是空的，會自動產生 Mock 資料並執行驗證，同時建立管理員帳號 `admin`，**一次性密碼會印在 backend 的終端機**（也可先用環境變數 `EMS_ADMIN_PASSWORD` 指定，至少 10 個字元）。API 文件：http://127.0.0.1:8000/docs
 
 **Terminal 2 — Frontend**
 ```powershell
@@ -153,13 +169,17 @@ cd frontend
 npm install
 npm run dev
 ```
-打開 http://localhost:5173
+打開 http://localhost:5173 ，用 `admin` 登入後會要求換成自己的密碼。
 
 ### 其他指令
 ```powershell
 # (backend/) 重新產生資料 + 驗證（加 --estimate 一併自動推估）
 python seed_data.py
 python seed_data.py --estimate
+
+# (backend/) 忘記密碼：重設並印出新的一次性密碼
+python manage_users.py list
+python manage_users.py reset-password admin
 
 # (backend/) 測試
 python -m unittest discover -s tests -v
@@ -224,6 +244,11 @@ python -m unittest discover -s tests -v
 ## API 一覽
 | Method | Path | 說明 |
 |---|---|---|
+| POST | `/api/auth/login`、`/api/auth/logout`、`/api/auth/password` | 登入、登出、變更密碼 |
+| GET | `/api/auth/me` | 目前登入的帳號 |
+| GET / POST / PATCH | `/api/users`、`/api/users/{username}` | 使用者管理（管理員） |
+| POST | `/api/users/{username}/password` | 重設密碼（管理員） |
+| GET | `/api/security-log` | 帳號活動紀錄（管理員） |
 | GET | `/api/meters` | 電錶清單 |
 | GET | `/api/meta` | 狀態、reason codes、quality flags、規則參數 |
 | GET | `/api/kpi?meter_id=` | 完整率 / 推估佔比 / 未解決數 |
@@ -243,12 +268,14 @@ python -m unittest discover -s tests -v
   "meter_id": "MTR-HVAC-02", "metric_type": "kW_demand",
   "start_time": "2026-12-16T06:00:00Z", "end_time": "2026-12-16T06:45:00Z",
   "action": "MANUAL_OVERRIDE", "scale_factor": 0.8, "scale_base": "RAW",
-  "reason_code": "CT_RATIO_ERROR", "comment": "CT 倍率設定錯誤，依現場確認修正", "actor_id": "alice"
+  "reason_code": "CT_RATIO_ERROR", "comment": "CT 倍率設定錯誤，依現場確認修正"
 }
 ```
 
 ## POC 的已知簡化
-- 沒有登入機制：`actor_id` 由前端輸入（存在 localStorage）。
+- 加入登入機制之前的稽核紀錄，操作人是當時自行填寫的，無法驗證身分。
+- 沒有四眼覆核（重大修改需第二人核准）、忘記密碼信件或單一登入。
+- 登入失敗次數記在單一程序的記憶體中，多程序部署時各自計算。
 - 推估斷線區間不做「能量守恆」分攤（恢復後的累積電量並未按比例回填到缺值區間）。
 - 「執行驗證」只處理新區間；已存在的區間只有在匯入涵蓋該電錶的資料時才會重新驗證。
 - 匯入時與既有正常值或人工編輯不一致的區間，目前只回報筆數，還沒有獨立的覆核佇列。

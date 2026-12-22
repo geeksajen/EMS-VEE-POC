@@ -15,6 +15,13 @@ DATA_DIR.mkdir(exist_ok=True)
 
 DATABASE_URL = os.getenv("EMS_DATABASE_URL", f"sqlite:///{(DATA_DIR / 'ems_vee.db').as_posix()}")
 
+# ---- Login ------------------------------------------------------------------
+# Password of the first account ("admin"); generated and logged once if unset.
+INITIAL_ADMIN_PASSWORD = os.getenv("EMS_ADMIN_PASSWORD") or None
+# Set to 1 when HTTPS ends at a proxy in front of the API, so the session
+# cookie is never sent over plain HTTP. (Direct HTTPS is detected.)
+COOKIE_SECURE = os.getenv("EMS_COOKIE_SECURE", "") == "1"
+
 # ---- Time grid --------------------------------------------------------------
 INTERVAL = timedelta(minutes=15)
 INTERVALS_PER_DAY = 96

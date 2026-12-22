@@ -68,6 +68,31 @@ CREATE TABLE telemetry_audit_log (
 SELECT create_hypertable('telemetry_audit_log', 'created_at', chunk_time_interval => INTERVAL '30 days');
 CREATE INDEX ix_audit_series ON telemetry_audit_log (meter_id, metric_type, target_time);
 
+-- 4. Accounts (never deleted, only deactivated) -------------------------------
+CREATE TABLE users (
+    username             TEXT PRIMARY KEY,
+    display_name         TEXT NOT NULL,
+    role                 TEXT NOT NULL CHECK (role IN ('viewer', 'operator', 'admin')),
+    password_hash        TEXT NOT NULL,
+    must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
+    active               BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE auth_sessions (
+    token_hash TEXT PRIMARY KEY,
+    username   TEXT NOT NULL REFERENCES users(username),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE TABLE security_log (
+    log_id     BIGSERIAL PRIMARY KEY,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    event      TEXT NOT NULL,
+    username   TEXT NOT NULL,
+    actor_id   TEXT NOT NULL,
+    detail     TEXT NOT NULL DEFAULT ''
+);
+
 -- Immutability: no UPDATE / DELETE on raw and audit, even for the app role.
 CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -77,7 +102,9 @@ CREATE TRIGGER trg_raw_immutable   BEFORE UPDATE OR DELETE ON telemetry_raw
     FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
 CREATE TRIGGER trg_audit_immutable BEFORE UPDATE OR DELETE ON telemetry_audit_log
     FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
-REVOKE UPDATE, DELETE ON telemetry_raw, telemetry_audit_log FROM ems_app;
+CREATE TRIGGER trg_security_log_immutable BEFORE UPDATE OR DELETE ON security_log
+    FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
+REVOKE UPDATE, DELETE ON telemetry_raw, telemetry_audit_log, security_log FROM ems_app;
 
 -- Typical time-series query the UI uses (hourly roll-up of the golden record):
 -- SELECT time_bucket('1 hour', time) AS bucket, meter_id, sum(value) AS kwh

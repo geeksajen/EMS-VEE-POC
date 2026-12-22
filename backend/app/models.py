@@ -177,6 +177,44 @@ class DataImport(Base):
     result: Mapped[dict] = mapped_column(JSON)
 
 
+class User(Base):
+    """Accounts are deactivated, never deleted: audit rows refer to usernames."""
+
+    __tablename__ = "users"
+
+    username: Mapped[str] = mapped_column(String(64), primary_key=True)
+    display_name: Mapped[str] = mapped_column(String(128))
+    role: Mapped[str] = mapped_column(String(16))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), ForeignKey("users.username"), index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+
+
+class SecurityLog(Base):
+    """Append-only: logins, account changes and data resets. Survives a reset."""
+
+    __tablename__ = "security_log"
+
+    log_id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    event: Mapped[str] = mapped_column(String(32))
+    username: Mapped[str] = mapped_column(String(64))  # account concerned (no FK: failed logins)
+    actor_id: Mapped[str] = mapped_column(String(64))
+    detail: Mapped[str] = mapped_column(Text, default="")
+
+
 VEE_TABLES = [
     Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__,
     DataImport.__table__,
@@ -197,6 +235,6 @@ def _immutable_triggers(table: str) -> list[DDL]:
     ]
 
 
-for _model in (TelemetryRaw, TelemetryAuditLog):
+for _model in (TelemetryRaw, TelemetryAuditLog, SecurityLog):
     for _ddl in _immutable_triggers(_model.__tablename__):
         event.listen(_model.__table__, "after_create", _ddl.execute_if(dialect="sqlite"))

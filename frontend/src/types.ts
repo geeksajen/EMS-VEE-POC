@@ -19,6 +19,26 @@ export interface Workspace {
   imports: { import_id: string; created_at: string; run_id: string; source_name: string; actor_id: string }[];
 }
 
+export type Role = "viewer" | "operator" | "admin";
+
+export interface User {
+  username: string;
+  display_name: string;
+  role: Role;
+  active: boolean;
+  must_change_password: boolean;
+  created_at: string;
+}
+
+export interface SecurityEvent {
+  log_id: number;
+  created_at: string;
+  event: string;
+  username: string;
+  actor_id: string;
+  detail: string;
+}
+
 export interface Meta {
   metric_types: { value: MetricType; unit: string }[];
   reason_codes: { code: string; label: string }[];
@@ -98,7 +118,6 @@ export interface EditRequest {
   action: EditAction;
   reason_code: string;
   comment: string;
-  actor_id: string;
   value?: number;
   scale_factor?: number;
   scale_base?: "RAW" | "CURRENT";

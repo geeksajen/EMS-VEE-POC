@@ -7,17 +7,30 @@ import type {
   Meta,
   Meter,
   MetricType,
+  Role,
+  SecurityEvent,
   TelemetrySeries,
+  User,
   VeeStatus,
   Workspace,
 } from "./types";
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** Fired when the server no longer accepts the session; AuthGate shows the login page. */
+export const SIGNED_OUT_EVENT = "ems-vee.signed-out";
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (!res.ok) {
+    if (res.status === 401 && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     let msg = `${res.status} ${res.statusText}`;
     try {
       const body = await res.json();
@@ -27,7 +40,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* not json */
     }
-    throw new Error(msg);
+    throw new ApiError(res.status, msg);
   }
   return res.json() as Promise<T>;
 }
@@ -42,6 +55,25 @@ function qs(params: Record<string, string | number | boolean | string[] | undefi
   const s = sp.toString();
   return s ? `?${s}` : "";
 }
+
+const post = <T>(path: string, body: unknown, method = "POST") =>
+  request<T>(path, { method, body: JSON.stringify(body) });
+
+export const authApi = {
+  me: () => request<User>("/api/auth/me"),
+  login: (username: string, password: string) => post<User>("/api/auth/login", { username, password }),
+  logout: () => post<unknown>("/api/auth/logout", {}),
+  changePassword: (current_password: string, new_password: string) =>
+    post<User>("/api/auth/password", { current_password, new_password }),
+  users: () => request<User[]>("/api/users"),
+  createUser: (body: { username: string; display_name: string; role: Role; password: string }) =>
+    post<User>("/api/users", body),
+  updateUser: (username: string, body: { role?: Role; active?: boolean }) =>
+    post<User>(`/api/users/${encodeURIComponent(username)}`, body, "PATCH"),
+  resetPassword: (username: string, password: string) =>
+    post<User>(`/api/users/${encodeURIComponent(username)}/password`, { password }),
+  securityLog: () => request<SecurityEvent[]>("/api/security-log"),
+};
 
 export const api = {
   meta: () => request<Meta>("/api/meta"),

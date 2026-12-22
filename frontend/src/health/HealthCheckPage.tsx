@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { fmtTime } from "../theme";
+import type { Role } from "../types";
 import { hcApi } from "./api";
 import BalanceChart from "./BalanceChart";
 import {
@@ -56,8 +57,9 @@ function Section({ title, right, children }: { title: string; right?: React.Reac
   );
 }
 
-export default function HealthCheckPage({ dark, demo, onImported, onReview }: {
+export default function HealthCheckPage({ dark, role, demo, onImported, onReview }: {
   dark: boolean;
+  role: Role;
   /** the VEE workspace only holds demo data, which the first import replaces */
   demo: boolean;
   onImported: () => void;
@@ -74,6 +76,7 @@ export default function HealthCheckPage({ dark, demo, onImported, onReview }: {
   const [manifest, setManifest] = useState<Injection[] | null>(null);
   const [showFormat, setShowFormat] = useState(false);
 
+  const canWrite = role !== "viewer";
   const refreshHistory = () => hcApi.runs().then(setHistory).catch(() => undefined);
   useEffect(() => {
     refreshHistory();
@@ -118,6 +121,7 @@ export default function HealthCheckPage({ dark, demo, onImported, onReview }: {
     <div className="grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)] gap-4 overflow-hidden p-4">
       {/* ---------------- left: sources ---------------- */}
       <aside className="scroll-thin flex min-h-0 flex-col gap-4 overflow-y-auto pr-1">
+        {canWrite && <>
         <div className="panel space-y-3 p-4">
           <h2 className="text-sm font-semibold">上傳資料</h2>
           <div>
@@ -176,6 +180,7 @@ export default function HealthCheckPage({ dark, demo, onImported, onReview }: {
           </button>
           {manifest && <InjectionList items={manifest} />}
         </div>
+        </>}
 
         <div className="panel p-4">
           <h2 className="mb-2 text-sm font-semibold">歷史紀錄</h2>
@@ -196,8 +201,8 @@ export default function HealthCheckPage({ dark, demo, onImported, onReview }: {
                     )}
                   </div>
                 </button>
-                <button className="invisible text-slate-400 hover:text-red-600 group-hover:visible" title="刪除"
-                  onClick={async () => { await hcApi.remove(h.run_id); if (run?.run_id === h.run_id) setRun(null); refreshHistory(); }}>✕</button>
+                {role === "admin" && <button className="invisible text-slate-400 hover:text-red-600 group-hover:visible" title="刪除"
+                  onClick={async () => { await hcApi.remove(h.run_id); if (run?.run_id === h.run_id) setRun(null); refreshHistory(); }}>✕</button>}
               </li>
             ))}
           </ul>
@@ -209,11 +214,11 @@ export default function HealthCheckPage({ dark, demo, onImported, onReview }: {
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">⚠ {error}</div>
         )}
-        {!run && !busy && <EmptyState />}
+        {!run && !busy && <EmptyState canWrite={canWrite} />}
         {busy && !run && <div className="py-24 text-center text-sm text-slate-400">分析中…</div>}
         {run && (
           <>
-            {!run.empty && (
+            {!run.empty && canWrite && (
               <ImportPanel key={run.run_id} run={run} demo={demo} onReview={onReview}
                 onImported={(at) => { setRun({ ...run, imported_at: at }); onImported(); }} />
             )}
@@ -225,7 +230,7 @@ export default function HealthCheckPage({ dark, demo, onImported, onReview }: {
   );
 }
 
-function EmptyState() {
+function EmptyState({ canWrite }: { canWrite: boolean }) {
   return (
     <div className="panel flex flex-col items-center gap-3 px-8 py-20 text-center">
       <div className="text-4xl">🩺</div>
@@ -233,7 +238,7 @@ function EmptyState() {
       <p className="max-w-lg text-sm text-slate-500 dark:text-slate-400">
         上傳從 EMS 匯出的 15 分鐘讀值 CSV，系統會用 VEE 驗證規則逐筆檢查，產出每顆電錶的健康評等、每日異常熱力圖、總分錶平衡、異常事件清單與可能原因。體檢只做分析；看完結果後，可以再決定要不要匯入 VEE 覆核。
       </p>
-      <p className="text-sm text-slate-500 dark:text-slate-400">手邊沒有資料？按左側「一鍵產生並體檢」。</p>
+      <p className="text-sm text-slate-500 dark:text-slate-400">{canWrite ? "手邊沒有資料？按左側「一鍵產生並體檢」。" : "你的帳號只能檢視。請從左側的歷史紀錄選一筆體檢。"}</p>
     </div>
   );
 }

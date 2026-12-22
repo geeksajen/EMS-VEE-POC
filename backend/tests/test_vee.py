@@ -76,7 +76,7 @@ class VeeFlowTest(unittest.TestCase):
                   if "OUT_OF_RANGE" in e.anomalies)
         res = apply_edit(self.db, EditRequest(
             meter_id=HVAC, metric_type=MetricType.KW_DEMAND, start_time=ev.start_time, end_time=ev.end_time,
-            action=EditAction.ACCEPT_RAW, reason_code="INRUSH_EVENT", comment="field check ok", actor_id="tester"))
+            action=EditAction.ACCEPT_RAW, reason_code="INRUSH_EVENT", comment="field check ok"), "tester")
         self.db.commit()
         self.assertEqual(res.updated, 4)
         row = self.db.get(TelemetryEffective, (ev.start_time, HVAC, MetricType.KW_DEMAND.value))
@@ -88,7 +88,7 @@ class VeeFlowTest(unittest.TestCase):
         res = apply_edit(self.db, EditRequest(
             meter_id=HVAC, metric_type=MetricType.KW_DEMAND, start_time=ev.start_time,
             action=EditAction.MANUAL_OVERRIDE, scale_factor=0.5, reason_code="CT_RATIO_ERROR",
-            comment="CT ratio fix", actor_id="tester"))
+            comment="CT ratio fix"), "tester")
         self.db.commit()
         self.assertEqual(res.updated, 1)
         row = self.db.get(TelemetryEffective, (ev.start_time, HVAC, MetricType.KW_DEMAND.value))

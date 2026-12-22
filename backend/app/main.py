@@ -3,11 +3,15 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
-from .api import router
+from .api import public_router, router
+from .auth.api import router as auth_router
+from .auth.deps import current_user
+from .auth.service import bootstrap_admin
+from .config import INITIAL_ADMIN_PASSWORD
 from .database import Base, SessionLocal, engine
 from .healthcheck.api import router as healthcheck_router
 from .models import Meter
@@ -19,6 +23,10 @@ log = logging.getLogger("ems-vee")
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
+        password = bootstrap_admin(db, INITIAL_ADMIN_PASSWORD)
+        if password:
+            shown = "the value of EMS_ADMIN_PASSWORD" if INITIAL_ADMIN_PASSWORD else password
+            log.warning("First start - sign in as 'admin' with one-time password: %s", shown)
         empty = db.scalar(select(Meter).limit(1)) is None
     if empty:
         # First launch: generate mock data + run validation so the UI has something to review.
@@ -46,5 +54,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.include_router(router)
-app.include_router(healthcheck_router)
+app.include_router(public_router)
+app.include_router(auth_router)
+# everything else needs a signed-in user; writing endpoints also check the role
+app.include_router(router, dependencies=[Depends(current_user)])
+app.include_router(healthcheck_router, dependencies=[Depends(current_user)])

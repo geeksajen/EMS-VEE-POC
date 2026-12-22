@@ -2,8 +2,6 @@ import { useState } from "react";
 import { hcApi } from "./api";
 import type { HcRun, ImportResult } from "./types";
 
-const ACTOR_KEY = "ems-vee.actor"; // shared with the edit dialog
-
 interface Props {
   run: HcRun;
   demo: boolean;
@@ -14,7 +12,6 @@ interface Props {
 /** Loads the CSV behind a health check into the VEE review workspace. */
 export default function ImportPanel({ run, demo, onImported, onReview }: Props) {
   const [open, setOpen] = useState(false);
-  const [actor, setActor] = useState(() => localStorage.getItem(ACTOR_KEY) ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -23,8 +20,7 @@ export default function ImportPanel({ run, demo, onImported, onReview }: Props) 
     setBusy(true);
     setError(null);
     try {
-      localStorage.setItem(ACTOR_KEY, actor.trim());
-      const res = await hcApi.importRun(run.run_id, { actor_id: actor.trim(), replace_demo: demo });
+      const res = await hcApi.importRun(run.run_id, { replace_demo: demo });
       setResult(res);
       setOpen(false);
       onImported(res.created_at);
@@ -66,11 +62,7 @@ export default function ImportPanel({ run, demo, onImported, onReview }: Props) 
               : "資料會加到目前已匯入的資料中。相同的讀值會略過，補到的缺值會自動更新，人工編輯過的值不會被覆蓋。"}
           </p>
           <div className="flex flex-wrap items-end gap-2">
-            <div>
-              <label className="label" htmlFor="import-actor">操作人員 <span className="text-red-500">*</span></label>
-              <input id="import-actor" className="field" maxLength={64} value={actor} onChange={(e) => setActor(e.target.value)} />
-            </div>
-            <button className="btn btn-primary" disabled={busy || !actor.trim()} onClick={submit}>
+            <button className="btn btn-primary" disabled={busy} onClick={submit}>
               {busy ? "匯入並驗證中…" : demo ? "清除模擬資料並匯入" : "確認匯入"}
             </button>
             <button className="btn btn-ghost" disabled={busy} onClick={() => setOpen(false)}>取消</button>

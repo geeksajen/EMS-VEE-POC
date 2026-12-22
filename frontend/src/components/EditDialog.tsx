@@ -22,11 +22,11 @@ interface Props {
   points: TelemetryPoint[];
   reasonCodes: { code: string; label: string }[];
   dark: boolean;
+  /** signed-in user; the server records it, this is display only */
+  actor: string;
   onClose: () => void;
   onSubmit: (req: EditRequest) => Promise<void>;
 }
-
-const ACTOR_KEY = "ems-vee.actor";
 
 const DESCRIPTION: Record<EditAction, string> = {
   ACCEPT_RAW: "將選取區間的原始讀值直接寫入生效表，狀態改回 RAW_VALID（適用於誤判的異常）。缺值的區間會被略過。",
@@ -35,11 +35,10 @@ const DESCRIPTION: Record<EditAction, string> = {
   MANUAL_OVERRIDE: "直接指定新數值，或將原始值／目前生效值乘上係數（例如 CT 倍率錯誤修正）。",
 };
 
-export default function EditDialog({ action, meter, metric, unit, selection, points, reasonCodes, dark, onClose, onSubmit }: Props) {
+export default function EditDialog({ action, meter, metric, unit, selection, points, reasonCodes, dark, actor, onClose, onSubmit }: Props) {
   const C = STATUS_COLORS[dark ? "dark" : "light"];
   const [reason, setReason] = useState("");
   const [comment, setComment] = useState("");
-  const [actor, setActor] = useState(() => localStorage.getItem(ACTOR_KEY) ?? "operator.demo");
   const [mode, setMode] = useState<"value" | "scale">("value");
   const [value, setValue] = useState("");
   const [scale, setScale] = useState("1");
@@ -83,13 +82,12 @@ export default function EditDialog({ action, meter, metric, unit, selection, poi
 
   const manualValid =
     action !== "MANUAL_OVERRIDE" || (mode === "value" ? Number.isFinite(num(value)) : Number.isFinite(num(scale)) && num(scale) > 0);
-  const canSubmit = !!reason && comment.trim().length >= 3 && actor.trim().length > 0 && manualValid && !busy;
+  const canSubmit = !!reason && comment.trim().length >= 3 && manualValid && !busy;
 
   const submit = async () => {
     if (!canSubmit) return;
     setBusy(true);
     setError(null);
-    localStorage.setItem(ACTOR_KEY, actor.trim());
     const req: EditRequest = {
       meter_id: meter.meter_id,
       metric_type: metric,
@@ -98,7 +96,6 @@ export default function EditDialog({ action, meter, metric, unit, selection, poi
       action,
       reason_code: reason,
       comment: comment.trim(),
-      actor_id: actor.trim(),
     };
     if (action === "MANUAL_OVERRIDE") {
       if (mode === "value") req.value = num(value);
@@ -208,8 +205,8 @@ export default function EditDialog({ action, meter, metric, unit, selection, poi
               )}
             </div>
             <div>
-              <label className="label" htmlFor="actor">操作人員 actor_id <span className="text-red-500">*</span></label>
-              <input id="actor" className="field" value={actor} onChange={(e) => setActor(e.target.value)} />
+              <div className="label">操作人員</div>
+              <div className="py-1.5 text-sm font-medium">{actor}</div>
             </div>
           </div>
           <div>

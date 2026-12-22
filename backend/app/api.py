@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .auth.deps import require_admin, require_operator
+from .auth.service import log_event
 from .config import (
     FLATLINE_MIN_INTERVALS,
     KWH_RANGE_TOLERANCE,
@@ -15,7 +17,7 @@ from .config import (
     SPIKE_RATIO,
 )
 from .database import SessionLocal, get_db
-from .models import DataImport, Meter, TelemetryAuditLog, TelemetryEffective
+from .models import DataImport, Meter, TelemetryAuditLog, TelemetryEffective, User
 from .quality import (
     ALL_FLAGS,
     ANOMALY_FLAGS,
@@ -46,11 +48,12 @@ from .vee.series import derive_raw_series
 from .vee.validation import run_validation
 
 router = APIRouter(prefix="/api")
+public_router = APIRouter(prefix="/api")
 
 UNITS = {MetricType.KWH_IMPORT.value: "kWh / 15min", MetricType.KW_DEMAND.value: "kW"}
 
 
-@router.get("/health")
+@public_router.get("/health")
 def health():
     return {"status": "ok"}
 
@@ -171,14 +174,14 @@ def audit(
     return list(db.scalars(stmt))
 
 
-@router.post("/vee/validate")
+@router.post("/vee/validate", dependencies=[Depends(require_operator)])
 def validate(db: Session = Depends(get_db)):
     result = run_validation(db)
     db.commit()
     return result
 
 
-@router.post("/vee/estimate")
+@router.post("/vee/estimate", dependencies=[Depends(require_operator)])
 def estimate(req: EstimateRequest | None = None, db: Session = Depends(get_db)):
     req = req or EstimateRequest()
     result = run_auto_estimation(db, req.meter_id, req.metric_type.value if req.metric_type else None)
@@ -187,9 +190,9 @@ def estimate(req: EstimateRequest | None = None, db: Session = Depends(get_db)):
 
 
 @router.post("/edits", response_model=EditResult)
-def edit(req: EditRequest, db: Session = Depends(get_db)):
+def edit(req: EditRequest, user: User = Depends(require_operator), db: Session = Depends(get_db)):
     try:
-        result = apply_edit(db, req)
+        result = apply_edit(db, req, user.username)
         db.commit()
         return result
     except Exception:
@@ -198,15 +201,20 @@ def edit(req: EditRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/admin/reset")
-def reset(auto_estimate: bool = False, rng_seed: int = 42, force: bool = False, db: Session = Depends(get_db)):
+def reset(
+    auto_estimate: bool = False, rng_seed: int = 42, force: bool = False,
+    user: User = Depends(require_admin), db: Session = Depends(get_db),
+):
     """Wipe everything, regenerate mock data, run validation (and optionally estimation).
     Refuses to wipe imported data (and its audit trail) unless `force` is set."""
     from seed_data import reset_database, seed
 
     has_imports = db.scalar(select(DataImport).limit(1)) is not None
-    db.close()
     if has_imports and not force:
         raise HTTPException(409, "目前是匯入的資料，重置會永久刪除原始資料與稽核紀錄；確定要刪除請帶 force=true")
+    log_event(db, "DATA_RESET", user.username, user.username, "imported data" if has_imports else "demo data")
+    db.commit()
+    db.close()
     reset_database()
     with SessionLocal() as db:
         seeded = seed(db, rng_seed=rng_seed)

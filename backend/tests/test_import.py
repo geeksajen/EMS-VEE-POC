@@ -21,7 +21,7 @@ from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.healthcheck.api import ImportRequest, RunRequest, create_run, delete_run, get_run, import_run  # noqa: E402
 from app.healthcheck.sample import generate  # noqa: E402
 from app.models import (  # noqa: E402
-    HealthCheckSource, Meter, TelemetryAuditLog, TelemetryEffective, TelemetryRaw,
+    HealthCheckSource, Meter, TelemetryAuditLog, TelemetryEffective, TelemetryRaw, User,
 )
 from app.quality import EditAction, MetricType, Quality, VeeStatus  # noqa: E402
 from app.schemas import EditRequest  # noqa: E402
@@ -42,6 +42,7 @@ def csv_of(points: dict[int, float], meter: str = "M1", metric: str = "kWh") -> 
     return "".join(f"{at(i).isoformat()},{meter},{metric},{v}\n" for i, v in points.items())
 
 
+WINNIE = User(username="winnie")
 HEADER = "timestamp,meter_id,metric_type,value\n"
 
 
@@ -57,7 +58,7 @@ class ImportTest(unittest.TestCase):
         return create_run(req, self.db)["run_id"]
 
     def load(self, body: str, meters: str | None = None, replace_demo: bool = False) -> dict:
-        return import_run(self.check(body, meters), ImportRequest(actor_id="winnie", replace_demo=replace_demo), self.db)
+        return import_run(self.check(body, meters), ImportRequest(replace_demo=replace_demo), WINNIE, self.db)
 
     def row(self, i: int, meter: str = "M1", metric: str = KWH) -> TelemetryEffective:
         return self.db.get(TelemetryEffective, (at(i), meter, metric))
@@ -66,7 +67,7 @@ class ImportTest(unittest.TestCase):
         readings, meters_csv, _ = generate(days=14, seed=7)
         run = create_run(RunRequest(readings_csv=readings, meters_csv=meters_csv), self.db)
         self.assertTrue(run["importable"])
-        res = import_run(run["run_id"], ImportRequest(actor_id="winnie"), self.db)
+        res = import_run(run["run_id"], ImportRequest(), WINNIE, self.db)
         self.assertEqual(res["meters"], run["summary"]["meters"])
         self.assertEqual(res["inserted"], run["summary"]["expected_points"])
         self.assertEqual(res["flagged"], run["summary"]["flagged_points"])
@@ -91,7 +92,7 @@ class ImportTest(unittest.TestCase):
     def test_reset_refuses_to_wipe_imported_data(self):
         self.load(csv_of({i: 100 + i for i in range(10)}))
         with self.assertRaises(HTTPException) as e:
-            reset(force=False, db=self.db)
+            reset(force=False, user=WINNIE, db=self.db)
         self.assertEqual(e.exception.status_code, 409)
         self.assertEqual(list(self.db.scalars(select(Meter.meter_id))), ["M1"])
 
@@ -123,7 +124,7 @@ class ImportTest(unittest.TestCase):
         self.load(csv_of({i: v for i, v in full.items() if i != 6}))
         apply_edit(self.db, EditRequest(
             meter_id="M1", metric_type=MetricType.KWH_IMPORT, start_time=at(6), action=EditAction.MANUAL_OVERRIDE,
-            value=7.0, reason_code="COMM_FAILURE", comment="field reading", actor_id="alice"))
+            value=7.0, reason_code="COMM_FAILURE", comment="field reading"), "alice")
         self.db.commit()
         res = self.load(csv_of({6: full[6]}))
         self.assertEqual((self.row(6).value, self.row(6).vee_status), (7.0, VeeStatus.EDITED.value))
