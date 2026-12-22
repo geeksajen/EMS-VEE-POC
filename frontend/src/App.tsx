@@ -19,6 +19,7 @@ import type {
   MetricType,
   Selection,
   TelemetrySeries,
+  Workspace,
 } from "./types";
 
 const DAY = 24 * 3600 * 1000;
@@ -32,6 +33,7 @@ export default function App() {
   );
   useEffect(() => localStorage.setItem("ems-vee.view", view), [view]);
   const [meta, setMeta] = useState<Meta | null>(null);
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [meters, setMeters] = useState<Meter[]>([]);
   const [meterId, setMeterId] = useState<string>("");
   const [metric, setMetric] = useState<MetricType>("kW_demand");
@@ -73,25 +75,27 @@ export default function App() {
 
   // bootstrap
   useEffect(() => {
-    Promise.all([api.meta(), api.meters()])
-      .then(([m, ms]) => {
+    Promise.all([api.meta(), api.meters(), api.workspace()])
+      .then(([m, ms, ws]) => {
         setMeta(m);
         setMeters(ms);
-        setMeterId((cur) => cur || ms[0]?.meter_id || "");
+        setWorkspace(ws);
+        setMeterId((cur) => (ms.some((x) => x.meter_id === cur) ? cur : ms[0]?.meter_id ?? ""));
         setBackendDown(false);
       })
       .catch(() => setBackendDown(true));
   }, [refreshKey]);
 
   useEffect(() => {
-    if (!meterId) return;
+    // after an import or a reset the old meter may be gone until bootstrap picks a new one
+    if (!meters.some((m) => m.meter_id === meterId)) return;
     api.telemetry(meterId, metric).then(setSeries).catch((e) => notify("err", e.message));
-  }, [meterId, metric, refreshKey]);
+  }, [meters, meterId, metric]);
 
   useEffect(() => {
-    if (kpiScope === "meter" && !meterId) return;
+    if (kpiScope === "meter" && !meters.some((m) => m.meter_id === meterId)) return;
     api.kpi(kpiScope === "meter" ? meterId : undefined).then(setKpi).catch(() => undefined);
-  }, [kpiScope, meterId, refreshKey]);
+  }, [kpiScope, meters, meterId]);
 
   useEffect(() => {
     if (filters.statuses.length === 0) {
@@ -161,6 +165,10 @@ export default function App() {
     refresh();
   };
 
+  const resetWarning = workspace?.demo
+    ? "將清空所有資料（含稽核紀錄）並重新產生 Mock 資料、執行驗證。確定？"
+    : `目前是匯入的資料（共匯入 ${workspace?.imports.length ?? 0} 次），不是 Mock 資料。\n\n重置會永久刪除匯入的原始資料、人工編輯與稽核紀錄，無法復原。確定要刪除？`;
+
   const C = STATUS_COLORS[dark ? "dark" : "light"];
   const layerDefs: { key: keyof Layers; label: string; swatch: JSX.Element }[] = [
     { key: "raw", label: "原始資料", swatch: <span className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: C.RAW }} /> },
@@ -226,13 +234,14 @@ export default function App() {
           </button>
           <button
             className="btn btn-danger"
-            disabled={!!busy}
+            disabled={!!busy || !workspace}
             onClick={() => {
-              if (!window.confirm("將清空所有資料（含稽核紀錄）並重新產生 Mock 資料、執行驗證。確定？")) return;
+              if (!workspace || !window.confirm(resetWarning)) return;
               setSelection(null);
               setActiveEvent(null);
+              setFilters((f) => ({ ...f, meter_id: "" }));
               run("重置資料", async () => {
-                const r = await api.reset(false);
+                const r = await api.reset(false, !workspace.demo);
                 return `已重新產生 ${r.seed.raw_rows.toLocaleString()} 筆原始資料並完成驗證`;
               });
             }}
@@ -253,8 +262,21 @@ export default function App() {
         </div>
       )}
 
-      {view === "health" ? <HealthCheckPage dark={dark} /> : (<>
-      <KpiBar kpi={kpi} dark={dark} scope={kpiScope} meterName={meter?.name} onScope={setKpiScope} />
+      {view === "health" ? (
+        <HealthCheckPage
+          dark={dark}
+          demo={workspace?.demo ?? false}
+          onImported={() => {
+            setSelection(null);
+            setActiveEvent(null);
+            setFocus(null);
+            setFilters((f) => ({ ...f, meter_id: "" }));
+            refresh();
+          }}
+          onReview={() => setView("review")}
+        />
+      ) : (<>
+      <KpiBar kpi={kpi} dark={dark} scope={kpiScope} meterName={meter?.name} meterCount={meters.length} onScope={setKpiScope} />
 
       <main className="grid min-h-0 flex-1 grid-cols-[340px_minmax(0,1fr)] gap-4 p-4">
         <ExceptionQueue
@@ -274,7 +296,7 @@ export default function App() {
             <select className="field !w-auto" value={meterId} onChange={(e) => changeSeries(e.target.value, metric)}>
               {meters.map((m) => (
                 <option key={m.meter_id} value={m.meter_id}>
-                  {m.is_main_meter ? "◉ " : "└ "}{m.name}（{m.max_rated_kw} kW）
+                  {m.is_main_meter ? "◉ " : "└ "}{m.name}{m.max_rated_kw !== null ? `（${m.max_rated_kw} kW）` : ""}
                 </option>
               ))}
             </select>
@@ -322,7 +344,7 @@ export default function App() {
               <button
                 className="btn btn-ghost"
                 onClick={() => setFocus({ start: 0, end: 8.64e15, key: Date.now() })}
-                title="顯示完整 7 天"
+                title="顯示完整期間"
               >
                 ⤢ 全部
               </button>

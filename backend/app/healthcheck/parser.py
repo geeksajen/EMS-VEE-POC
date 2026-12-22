@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -188,6 +189,8 @@ def parse_readings(text: str, tz_offset_minutes: int = 480, now: datetime | None
             continue
         try:
             val = float(val_s.replace(",", ""))
+            if not math.isfinite(val):  # "nan" / "inf" parse as floats but are not readings
+                raise ValueError(val_s)
         except ValueError:
             issues.add("NOT_NUMERIC", line_no, raw_line)
             rejected.add((meter, metric, snapped))

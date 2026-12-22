@@ -6,6 +6,7 @@ interface Props {
   dark: boolean;
   scope: "all" | "meter";
   meterName?: string;
+  meterCount: number;
   onScope: (s: "all" | "meter") => void;
 }
 
@@ -34,7 +35,7 @@ function Tile({ title, value, sub, accent, icon, bar }: {
   );
 }
 
-export default function KpiBar({ kpi, dark, scope, meterName, onScope }: Props) {
+export default function KpiBar({ kpi, dark, scope, meterName, meterCount, onScope }: Props) {
   const C = STATUS_COLORS[dark ? "dark" : "light"];
   return (
     <div className="flex items-stretch gap-3 px-4 pt-4">
@@ -51,7 +52,7 @@ export default function KpiBar({ kpi, dark, scope, meterName, onScope }: Props) 
             </button>
           ))}
         </div>
-        <span className="truncate text-slate-400" title={meterName}>{scope === "meter" ? meterName : "3 顆電錶 × 2 指標"}</span>
+        <span className="truncate text-slate-400" title={meterName}>{scope === "meter" ? meterName : `${meterCount} 顆電錶`}</span>
       </div>
       <Tile
         title="資料完整率 Completeness"

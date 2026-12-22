@@ -13,6 +13,7 @@ import {
   seriesCsv,
 } from "./format";
 import Heatmap from "./Heatmap";
+import ImportPanel from "./ImportPanel";
 import type { Grade, HcRun, HcRunListItem, Injection, SeriesRow } from "./types";
 
 const TZ_OPTIONS = [
@@ -55,7 +56,13 @@ function Section({ title, right, children }: { title: string; right?: React.Reac
   );
 }
 
-export default function HealthCheckPage({ dark }: { dark: boolean }) {
+export default function HealthCheckPage({ dark, demo, onImported, onReview }: {
+  dark: boolean;
+  /** the VEE workspace only holds demo data, which the first import replaces */
+  demo: boolean;
+  onImported: () => void;
+  onReview: () => void;
+}) {
   const [readingsFile, setReadingsFile] = useState<File | null>(null);
   const [metersFile, setMetersFile] = useState<File | null>(null);
   const [tz, setTz] = useState(480);
@@ -204,7 +211,15 @@ export default function HealthCheckPage({ dark }: { dark: boolean }) {
         )}
         {!run && !busy && <EmptyState />}
         {busy && !run && <div className="py-24 text-center text-sm text-slate-400">分析中…</div>}
-        {run && <Report run={run} dark={dark} />}
+        {run && (
+          <>
+            {!run.empty && (
+              <ImportPanel key={run.run_id} run={run} demo={demo} onReview={onReview}
+                onImported={(at) => { setRun({ ...run, imported_at: at }); onImported(); }} />
+            )}
+            <Report run={run} dark={dark} />
+          </>
+        )}
       </main>
     </div>
   );
@@ -216,7 +231,7 @@ function EmptyState() {
       <div className="text-4xl">🩺</div>
       <h2 className="text-lg font-semibold">電錶資料體檢</h2>
       <p className="max-w-lg text-sm text-slate-500 dark:text-slate-400">
-        上傳從 EMS 匯出的 15 分鐘讀值 CSV，系統會用 VEE 驗證規則逐筆檢查，產出每顆電錶的健康評等、每日異常熱力圖、總分錶平衡、異常事件清單與可能原因。只做分析，不會修改任何資料。
+        上傳從 EMS 匯出的 15 分鐘讀值 CSV，系統會用 VEE 驗證規則逐筆檢查，產出每顆電錶的健康評等、每日異常熱力圖、總分錶平衡、異常事件清單與可能原因。體檢只做分析；看完結果後，可以再決定要不要匯入 VEE 覆核。
       </p>
       <p className="text-sm text-slate-500 dark:text-slate-400">手邊沒有資料？按左側「一鍵產生並體檢」。</p>
     </div>

@@ -133,7 +133,8 @@ export default function TimeSeriesChart({ series, dark, layers, selection, brush
     const grid = dark ? "#2a221e" : "#ebe6e2";
     const surface = dark ? "#1c1512" : "#ffffff";
     const isKw = series.metric_type === "kW_demand";
-    const limit = layers.limit ? (isKw ? series.meter.max_rated_kw : series.meter.max_rated_kw * 0.25) : null;
+    const rated = series.meter.max_rated_kw;
+    const limit = layers.limit && rated !== null ? (isKw ? rated : rated * 0.25) : null;
     const { min, max, inScale } = computeScale(points, limit);
     const unit = series.unit;
 

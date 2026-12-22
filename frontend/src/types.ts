@@ -1,16 +1,22 @@
 export type MetricType = "kWh_import" | "kW_demand";
 export type VeeStatus = "RAW_VALID" | "ESTIMATED" | "EDITED" | "FAILED_UNRESOLVED";
 export type EditAction = "ACCEPT_RAW" | "ESTIMATE_LINEAR" | "ESTIMATE_LIKE_DAY" | "MANUAL_OVERRIDE";
-export type AuditAction = "ESTIMATE_AUTO" | "MANUAL_EDIT" | "MANUAL_ACCEPT";
+export type AuditAction = "ESTIMATE_AUTO" | "MANUAL_EDIT" | "MANUAL_ACCEPT" | "BACKFILL";
 
 export interface Meter {
   meter_id: string;
   name: string;
   site: string;
-  max_rated_kw: number;
+  max_rated_kw: number | null;
   is_main_meter: boolean;
   parent_meter_id: string | null;
   ct_ratio: number;
+}
+
+export interface Workspace {
+  /** true while the VEE tables only hold generated demo data */
+  demo: boolean;
+  imports: { import_id: string; created_at: string; run_id: string; source_name: string; actor_id: string }[];
 }
 
 export interface Meta {
