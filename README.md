@@ -278,7 +278,7 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 
 線上版：**https://geeksajen.github.io/EMS-VEE-POC/**
 
-原始檔是 [website/index.html](website/index.html)：以這套服務為主題的一頁式公司網站，可切換繁中、簡中、英文。單一 HTML 檔，直接用瀏覽器開啟即可，不依賴前後端。公司名稱「VEElab」與聯絡信箱為暫定內容。
+原始檔是 [website/index.html](website/index.html)：以這套服務為主題的一頁式公司網站，可切換繁中、簡中、英文。一個 HTML 檔加上 `website/img/` 的平台截圖（裁切自 `docs/screenshots/`），直接用瀏覽器開啟即可，不依賴前後端。功能有變動時，三種語言的「平台功能」段落要一起更新。公司名稱「VEElab」與聯絡信箱為暫定內容。
 
 修改 `website/` 並推上 `main` 後，GitHub Actions（[.github/workflows/pages.yml](.github/workflows/pages.yml)）會自動重新部署到 GitHub Pages。
 
