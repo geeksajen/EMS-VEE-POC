@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用手冊｜VEElab</title>
+<meta name="description" content="EMS 資料品質覆核後台的使用手冊：匯入、體檢、處理異常、月報、電費試算與月結。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#0b0b0b,#f4efec);--mute:light-dark(#55504c,#b3a8a2);--soft:light-dark(#f4f1ee,#1c1512);--line:light-dark(#e3ddd8,#3a2d27);--acc:#ff4a1c;--link:light-dark(#b32c08,#ff8a68)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Instrument Sans","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Sofia Sans Condensed","Noto Sans TC",system-ui,sans-serif;font-weight:800;line-height:1.15;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3vw,34px)}
+h3{font-size:19px;font-weight:700;line-height:1.4;margin:36px 0 0}
+p,ul,ol,dl,pre,.tw,figure{margin:16px 0 0}
+main p,main li,main dd,figcaption{max-width:44em}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;min-height:44px;font:800 24px "Sofia Sans Condensed",sans-serif;text-decoration:none;color:inherit}
+.logo svg{width:30px;height:30px}
+.back{margin-left:auto;font-weight:600;font-size:15px;color:inherit;text-decoration:none;padding:10px 0}
+.back:hover{color:var(--link)}
+.page{max-width:1240px;margin:0 auto;padding:clamp(28px,4vw,56px) max(5vw,16px) 80px}
+@media(min-width:1340px){.page{padding-left:0;padding-right:0}}
+.intro{color:var(--mute);font-size:17px;max-width:44em}
+.cols{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(28px,5vw,72px);margin-top:40px}
+.toc{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:15px}
+.toc summary{font-weight:700;cursor:pointer;padding:8px 0}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc a{display:block;padding:5px 12px;border-left:2px solid var(--line);color:var(--mute);text-decoration:none}
+.toc a:hover{color:var(--ink)}
+.toc a[aria-current]{border-color:var(--acc);color:var(--ink);font-weight:600}
+main section+section{margin-top:64px;padding-top:40px;border-top:1px solid var(--line)}
+ol,ul{padding-left:1.5em}
+li+li{margin-top:6px}
+li::marker{color:var(--mute);font-weight:600}
+.call{background:var(--soft);border-radius:10px;padding:14px 18px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+code{background:var(--soft);border-radius:4px;padding:2px 5px}
+pre{background:var(--soft);border-radius:10px;padding:14px 18px;overflow-x:auto;line-height:1.6}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.6}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+thead th{color:var(--mute);font-size:14px;font-weight:600;border-bottom-color:var(--mute)}
+tbody th{font-weight:600;min-width:7.5em}
+.yes td,.yes thead th+th{white-space:nowrap}
+.yes .no{color:var(--mute)}
+figure{margin-top:24px}
+figure a{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+figure.narrow{max-width:520px}
+img{display:block;width:100%;height:auto}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+.legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px 24px}
+.legend li{margin:0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px}
+dt{font-weight:700;margin-top:20px}
+dd{margin:4px 0 0}
+footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);font-size:14px;color:var(--mute)}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:24px}.toc{position:static;max-height:none;border-block:1px solid var(--line)}.toc a{padding-block:9px}.toc ul{padding-bottom:12px}}
+@media print{header,.toc,.back{display:none}.cols{display:block}:root{color-scheme:light}figure,tr,.call{break-inside:avoid}h2,h3{break-after:avoid}figure a{max-width:560px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="./"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff4a1c"/><path d="M5 19 L10 19 L13 9 L17 22 L20 14 L25 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>VEElab</a>
+  <a class="back" href="./">回官網首頁</a>
+</header>
+<div class="page">
+<h1>使用手冊</h1>
+<p class="intro">EMS 資料品質覆核後台的操作說明，依 2026 年 12 月 23 日的版本撰寫。畫面中的電錶與數字都是模擬資料，點圖片可以放大。</p>
+<div class="cols">
+<nav class="toc" aria-label="目錄"><details open><summary>目錄</summary><ul><li><a href="#overview">目前有哪些功能</a></li><li><a href="#login">登入與角色</a></li><li><a href="#start">首次設定</a></li><li><a href="#files">準備檔案</a></li><li><a href="#health">資料體檢</a></li><li><a href="#review">處理異常</a></li><li><a href="#balance">總分錶平衡</a></li><li><a href="#late">補傳比對</a></li><li><a href="#report">月報與匯出</a></li><li><a href="#bill">電費試算</a></li><li><a href="#closing">月結鎖定</a></li><li><a href="#settings">設定</a></li><li><a href="#auto">自動匯入與通知</a></li><li><a href="#users">使用者</a></li><li><a href="#limits">目前的限制</a></li><li><a href="#faq">遇到問題時</a></li></ul></details></nav>
+<main>
+<section id="overview">
+<h2>目前有哪些功能</h2>
+<p>系統處理 15 分鐘一筆的電錶讀值：找出有問題的資料，補值或修正，核對後產出月報並鎖定。下表依畫面上方的分頁排列。</p>
+<div class="tw"><table>
+<thead><tr><th>分頁</th><th>可以做什麼</th><th>說明</th></tr></thead>
+<tbody>
+<tr><th>開始使用</th><td>四個步驟完成首次設定：匯入資料、設定電錶、填台電契約、匯入假日</td><td><a href="#start">首次設定</a></td></tr>
+<tr><th>資料體檢</th><td>上傳 CSV 或 Excel，為每顆電錶評分，列出異常與可能原因，再匯入覆核</td><td><a href="#health">資料體檢</a></td></tr>
+<tr><th>VEE 覆核</th><td>查看異常、自動推估、人工修正、查稽核歷史，並檢查總錶與分錶是否對得上</td><td><a href="#review">處理異常</a>、<a href="#balance">總分錶平衡</a></td></tr>
+<tr><th>補傳比對</th><td>晚到的資料和現有的值不同時，逐筆決定採用哪一個</td><td><a href="#late">補傳比對</a></td></tr>
+<tr><th>月報與匯出</th><td>每月用電量、最高需量、電費試算、月結鎖定，下載 Excel、PDF 或 CSV</td><td><a href="#report">月報</a>、<a href="#bill">電費試算</a>、<a href="#closing">月結鎖定</a></td></tr>
+<tr><th>設定</th><td>電錶資料、判斷規則、台電契約、假日行事曆、自動匯入與通知</td><td><a href="#settings">設定</a>、<a href="#auto">自動匯入</a></td></tr>
+<tr><th>使用者</th><td>新增帳號、變更角色、重設密碼、查看帳號活動</td><td><a href="#users">使用者</a></td></tr>
+</tbody></table></div>
+<p class="call"><b>使用前請先知道：</b>平台仍在開發中，目前只以模擬資料測試過，還沒有用真實的電錶匯出檔驗證。其他限制列在<a href="#limits">目前的限制</a>。</p>
+</section>
+
+<section id="login">
+<h2>登入與角色</h2>
+<ol>
+<li>打開管理員給你的網址，輸入帳號和一次性密碼。</li>
+<li>第一次登入時，依畫面換成自己的密碼，至少 10 個字元。</li>
+<li>之後要改密碼或登出，按右上角自己的名稱。</li>
+</ol>
+<p>登入 12 小時後會過期。同一帳號 5 分鐘內輸入錯誤 5 次，會暫停登入。忘記密碼請找管理員重設。</p>
+<div class="tw"><table class="yes">
+<thead><tr><th>可以做的事</th><th>檢視</th><th>操作</th><th>管理員</th></tr></thead>
+<tbody>
+<tr><th>查看資料、體檢結果、月報與稽核歷史</th><td>可以</td><td>可以</td><td>可以</td></tr>
+<tr><th>下載月報 Excel 與整理後的 CSV</th><td>可以</td><td>可以</td><td>可以</td></tr>
+<tr><th>體檢、匯入、推估、修正、補傳比對</th><td class="no">不行</td><td>可以</td><td>可以</td></tr>
+<tr><th>月結送審，核准別人的送審</th><td class="no">不行</td><td>可以</td><td>可以</td></tr>
+<tr><th>修改設定、解鎖月結、管理使用者、刪除體檢紀錄、重置資料</th><td class="no">不行</td><td class="no">不行</td><td>可以</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="start">
+<h2>首次設定</h2>
+<p>操作員或管理員第一次登入時，會直接進入「開始使用」。第 2 到 4 步要由管理員設定，也可以先略過。</p>
+<ol>
+<li><b>匯入資料。</b>選擇讀值檔，有電錶主檔也一起選，按「檢查檔案」。確認電錶數、日期和收到的比例正確，再按「匯入 VEE」。</li>
+<li><b>設定電錶。</b>接台電的電錶選「總錶」，其他電錶選它上面的那一顆，並填額定 kW。儲存後會顯示分錶加總約為總錶的百分之幾。</li>
+<li><b>填寫台電契約。</b>照電費單填經常契約容量，電費試算才看得出有沒有超約。</li>
+<li><b>匯入假日。</b>從<a href="https://data.gov.tw/dataset/14718">政府資料開放平臺</a>下載辦公日曆表的一般版 CSV。資料涵蓋的每一年都要匯入。</li>
+</ol>
+<p class="call"><b>第一次匯入會清除模擬資料，</b>包含你在模擬資料上做過的修改。畫面會先請你確認。之後的匯入都是累加。</p>
+<figure><a href="img/manual/setup.webp" target="_blank" rel="noopener"><img src="img/manual/setup.webp" width="1800" height="1046" loading="lazy" alt="「設定電錶」：為每顆電錶選位置，填額定 kW。"></a><figcaption>「設定電錶」：為每顆電錶選位置，填額定 kW。</figcaption></figure>
+<p>四步都完成或略過後，這個分頁會收起來。要再打開，到「設定」按「打開設定引導」。</p>
+</section>
+
+<section id="files">
+<h2>準備檔案</h2>
+<p>可以上傳 CSV、<code>.xlsx</code> 或 <code>.xls</code>。Excel 檔上限 50 MB，CSV 可以是 UTF-8 或 Big5 編碼。</p>
+<h3>讀值檔</h3>
+<p>最簡單的格式是一列一筆讀值：</p>
+<pre>timestamp,meter_id,metric_type,value
+2026-11-20 00:15:00,MAIN-A,kWh,3482931.5
+2026-11-20 00:15:00,MAIN-A,kW,84.2</pre>
+<p><code>kWh</code> 是電錶上一直增加的累積讀數，<code>kW</code> 是需量。欄位和這裡不同也沒關係，選好檔案後可以指定每一欄的用途。</p>
+<figure><a href="img/manual/mapping.webp" target="_blank" rel="noopener"><img src="img/manual/mapping.webp" width="1800" height="643" loading="lazy" alt="欄位對應：系統先猜每一欄的用途，由你確認。這個例子是民國年、日期和時刻分開、每顆電錶一欄的檔案。"></a><figcaption>欄位對應：系統先猜每一欄的用途，由你確認。這個例子是民國年、日期和時刻分開、每顆電錶一欄的檔案。</figcaption></figure>
+<ul>
+<li>接受每顆電錶一欄、日期和時刻分成兩欄、民國年，以及上午／下午的寫法。</li>
+<li>每 15 分鐘用電量也可以用，系統會換算成平均 kW。同一顆電錶不能同時匯入 kW。</li>
+<li>匯入過的欄位設定會記住，下次上傳相同欄位的檔案直接沿用。</li>
+<li>Excel 有多個工作表時，選要讀的那一張。有密碼的檔案要先移除密碼。</li>
+</ul>
+<h3>電錶主檔（選填）</h3>
+<pre>meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max</pre>
+<p>提供額定功率和上層電錶，體檢才會檢查超過額定和總分錶平衡。沒有主檔時，也可以之後在「設定」填寫。</p>
+</section>
+
+<section id="health">
+<h2>資料體檢</h2>
+<p>體檢只診斷，不會改動覆核中的資料，適合先了解一份匯出檔的品質。</p>
+<ol>
+<li>在左側選讀值檔，有電錶主檔也一起選，按「開始體檢」。</li>
+<li>看上方的整體數字，再看「電錶評分」。每顆電錶分為健康、注意、異常，並寫出原因。</li>
+<li>往下看每日異常熱力圖、總錶與分錶平衡、用電量跳變、異常事件和匯入品質。</li>
+<li>要處理這份資料，按上方的「匯入 VEE」，再按「前往覆核」。</li>
+</ol>
+<figure><a href="img/manual/health.webp" target="_blank" rel="noopener"><img src="img/manual/health.webp" width="1800" height="1058" loading="lazy" alt="體檢結果：這份模擬資料的 10 顆電錶中，3 顆異常、5 顆注意、2 顆健康。"></a><figcaption>體檢結果：這份模擬資料的 10 顆電錶中，3 顆異常、5 顆注意、2 顆健康。</figcaption></figure>
+<figure><a href="img/manual/heatmap.webp" target="_blank" rel="noopener"><img src="img/manual/heatmap.webp" width="1800" height="1072" loading="lazy" alt="每日異常熱力圖：一格是一顆電錶的一天，顏色越深，異常的區間越多。"></a><figcaption>每日異常熱力圖：一格是一顆電錶的一天，顏色越深，異常的區間越多。</figcaption></figure>
+<p>電錶評分和異常事件都可以下載 CSV。手邊沒有資料時，按「一鍵產生並體檢」就有 10 顆電錶的模擬資料，還附答案卷可以對照。</p>
+</section>
+
+<section id="review">
+<h2>處理異常</h2>
+<p>「VEE 覆核」左側列出異常，右側是用電曲線。建議照這個順序處理：</p>
+<ol>
+<li>先看「總分錶平衡」和用電量跳變，找出倍率或單位設錯的電錶，用「手動修改數值」乘上係數修正。</li>
+<li>確認「超過額定」是不是真的發生過，例如設備啟動。真的就按「核准原始值」。</li>
+<li>其餘的按上方「執行自動推估」，一次補完。</li>
+<li>把左側狀態切到「推估」，抽查補出來的值合不合理。</li>
+</ol>
+<p class="call"><b>自動推估會處理所有未解決的異常。</b>需要人工判斷的，請先處理完再按。</p>
+<h3>修正一段資料</h3>
+<ol>
+<li>點左側的異常，圖表會移到那段時間並選取。也可以開「框選」，在圖上拖曳選取。</li>
+<li>在圖表下方選處理方式。</li>
+<li>選原因代碼，填備註（至少 3 個字），按「確認送出」。</li>
+</ol>
+<figure><a href="img/manual/review.webp" target="_blank" rel="noopener"><img src="img/manual/review.webp" width="1800" height="1125" loading="lazy" alt="照明迴路的 kW 連續 8 小時停在同一個數字，被標為凍結值。"></a><figcaption>照明迴路的 kW 連續 8 小時停在同一個數字，被標為凍結值。</figcaption></figure>
+<figure class=narrow><a href="img/manual/dialog.webp" target="_blank" rel="noopener"><img src="img/manual/dialog.webp" width="1293" height="1446" loading="lazy" alt="送出前要選原因並填備註，操作人員由登入帳號決定。"></a><figcaption>送出前要選原因並填備註，操作人員由登入帳號決定。</figcaption></figure>
+<div class="tw"><table>
+<thead><tr><th>處理方式</th><th>什麼時候用</th></tr></thead>
+<tbody>
+<tr><th>核准原始值</th><td>系統誤判，原始讀值其實是對的</td></tr>
+<tr><th>套用線性內插</th><td>缺 1 小時以內，前後都有正常的值</td></tr>
+<tr><th>套用同類日平均</th><td>缺比較久。用同為上班日或放假日、相同時段的平均補值，最多參考 5 天</td></tr>
+<tr><th>依電錶總量分攤</th><td>kWh 斷線。用斷線前後的讀數差當總量，補完的加總等於電錶讀數</td></tr>
+<tr><th>手動修改數值</th><td>已知正確數值，或要乘上係數，例如倍率設錯</td></tr>
+</tbody></table></div>
+<figure><a href="img/manual/allocate.webp" target="_blank" rel="noopener"><img src="img/manual/allocate.webp" width="1800" height="1174" loading="lazy" alt="插座迴路斷線約 4 小時。橘色是依電錶總量分攤的推估值，灰色虛線是原始資料。"></a><figcaption>插座迴路斷線約 4 小時。橘色是依電錶總量分攤的推估值，灰色虛線是原始資料。</figcaption></figure>
+<h3>異常類型</h3>
+<div class="tw"><table>
+<thead><tr><th>類型</th><th>系統怎麼判斷（預設值）</th></tr></thead>
+<tbody>
+<tr><th>缺值</th><td>應該有讀值的時間沒有收到</td></tr>
+<tr><th>負值差分／換表</th><td>累積電度比前一筆小，常見於換表或歸零</td></tr>
+<tr><th>斷線恢復尖峰</th><td>斷線後第一筆 kW 超過平常的 2.5 倍；kWh 斷線後第一筆一律標記</td></tr>
+<tr><th>凍結值</th><td>kW 連續 8 筆（2 小時）完全相同，而且不是 0</td></tr>
+<tr><th>超過額定</th><td>kW 超過額定，或 15 分鐘用電量超過額定可能用到的 1.05 倍</td></tr>
+</tbody></table></div>
+<h3>圖上的顏色</h3>
+<ul class="legend">
+<li><i style="background:#2563eb"></i>藍色：正常</li>
+<li><i style="background:#ea580c"></i>橘色：推估</li>
+<li><i style="background:#9333ea"></i>紫色：人工編輯</li>
+<li><i style="background:#dc2626"></i>紅色三角形：未解決</li>
+<li><i style="background:#a39a94"></i>灰色虛線：原始資料</li>
+</ul>
+<h3>查稽核歷史</h3>
+<p>按「查看歷史」，會列出這顆電錶每一次變更的人、時間、原因和數值。原始讀值和稽核紀錄都不能修改。</p>
+<figure class=narrow><a href="img/manual/history.webp" target="_blank" rel="noopener"><img src="img/manual/history.webp" width="1037" height="1080" loading="lazy" alt="稽核歷史：每次操作一張卡片，可以展開明細，或回到圖上查看。"></a><figcaption>稽核歷史：每次操作一張卡片，可以展開明細，或回到圖上查看。</figcaption></figure>
+</section>
+
+<section id="balance">
+<h2>總分錶平衡</h2>
+<p>在「VEE 覆核」左側切到「總分錶平衡」。系統每天比較總錶和分錶加總，偏離平常超過 3 個百分點，或分錶加總超過總錶 2% 以上，就會列出來。</p>
+<figure><a href="img/manual/balance.webp" target="_blank" rel="noopener"><img src="img/manual/balance.webp" width="1800" height="821" loading="lazy" alt="空調箱的倍率設錯後，分錶加總大於總錶。系統指出可能的電錶和倍數。"></a><figcaption>空調箱的倍率設錯後，分錶加總大於總錶。系統指出可能的電錶和倍數。</figcaption></figure>
+<p>系統指出的電錶是推測，請到現場確認，再選一種方式：</p>
+<ul>
+<li><b>讀數有錯：</b>按「看它的曲線」去修正，改對後這一項會自動消失。</li>
+<li><b>只有這幾天特殊：</b>按「說明原因」。</li>
+<li><b>以後都會這樣：</b>按「改用新的基準」，例如新增分錶或加裝太陽能。</li>
+</ul>
+<p>要先在「設定」填好每顆電錶的上層，才能比對。</p>
+</section>
+
+<section id="late">
+<h2>補傳比對</h2>
+<p>晚到的資料照一般方式匯入。原本缺的值會自動補上。和正常或人工編輯過的值不一樣時，系統先保留現有的值，等你決定。</p>
+<ol>
+<li>打開「補傳比對」，比較現有的值、補傳的值和差異。</li>
+<li>勾選要處理的列，可以逐筆、整段或全選。</li>
+<li>填備註，按「保留現有的值」或「採用補傳的值」。</li>
+</ol>
+<figure><a href="img/manual/conflicts.webp" target="_blank" rel="noopener"><img src="img/manual/conflicts.webp" width="1800" height="540" loading="lazy" alt="機房 11/18 的 8 筆讀值，補傳的數字比原本高。"></a><figcaption>機房 11/18 的 8 筆讀值，補傳的數字比原本高。</figcaption></figure>
+<p class="call"><b>kWh 請整段一起決定。</b>更正一筆累積電度，會讓相鄰的兩個區間一增一減，分開決定總電量會對不上。</p>
+</section>
+
+<section id="report">
+<h2>月報與匯出</h2>
+<ol>
+<li>打開「月報與匯出」，選月份。</li>
+<li>看標題下方的狀態。標示「暫定」時，會寫出原因，例如還有異常未處理。</li>
+<li>按「下載 Excel」，或按「列印／存成 PDF」。</li>
+</ol>
+<figure><a href="img/manual/report.webp" target="_blank" rel="noopener"><img src="img/manual/report.webp" width="1800" height="1058" loading="lazy" alt="2026 年 11 月的月報，資料是模擬的。"></a><figcaption>2026 年 11 月的月報，資料是模擬的。</figcaption></figure>
+<ul>
+<li>用電量分成實測、推估和人工編輯。未處理的異常不計入。</li>
+<li>「與讀數差異」是用電錶的月初、月底讀數核對。換表的月份無法核對，會寫明原因。</li>
+<li>合計只加最上層的電錶，分錶不會重複計算。</li>
+<li>每個區間以結束時間標示，所以每月 1 日 00:00 的讀數屬於前一個月。</li>
+</ul>
+<p>頁面最下方可以選日期和電錶，匯出整理後的 15 分鐘 CSV。檔案裡的 kWh 是每個區間的用電量，不是電錶讀數。</p>
+</section>
+
+<section id="bill">
+<h2>電費試算</h2>
+<p>月報會為每顆總錶估計當月電費，列出基本電費、各時段電費和超約附加費，並和另一種時間電價方案比較。</p>
+<figure><a href="img/manual/bill.webp" target="_blank" rel="noopener"><img src="img/manual/bill.webp" width="1800" height="623" loading="lazy" alt="經常契約 330 kW、最高需量 517.4 kW 的例子，超約附加費 88,321 元。"></a><figcaption>經常契約 330 kW、最高需量 517.4 kW 的例子，超約附加費 88,321 元。</figcaption></figure>
+<p>沒有填台電契約時，系統假設是三段式、契約容量等於當月最高需量，所以看不到超約。</p>
+<p class="call"><b>金額只供參考，不能當作帳單。</b>內建單價取自轉載台電資料的公開網頁，還沒有和台電公告原文核對。目前只支援高壓用戶，並以日曆月計算，和台電抄表日不同。</p>
+</section>
+
+<section id="closing">
+<h2>月結鎖定</h2>
+<p>月結需要兩個人：一人送審，另一人核准。管理員也不能核准自己的送審。</p>
+<ol>
+<li>月份結束後，處理完所有異常和補傳資料。</li>
+<li>在月報按「送審」，再按「確認送審」。這個月的資料會立即凍結。</li>
+<li>另一位操作員或管理員打開同一個月，按「核准並鎖定」，或按「退回」。</li>
+</ol>
+<figure><a href="img/manual/locked.webp" target="_blank" rel="noopener"><img src="img/manual/locked.webp" width="1800" height="461" loading="lazy" alt="核准後會標示已鎖定和版本，並列出送審人與核准人。"></a><figcaption>核准後會標示已鎖定和版本，並列出送審人與核准人。</figcaption></figure>
+<ul>
+<li>送審的人或管理員可以在核准前撤回。</li>
+<li>鎖定後要修改，由管理員填原因解鎖，改完重新送審。核准過的版本會保留，可以下載。</li>
+<li>鎖定後才收到的讀值會保存，但不計入這個月。</li>
+<li>總分錶不平衡只會提醒，不會擋下送審。</li>
+</ul>
+</section>
+
+<section id="settings">
+<h2>設定</h2>
+<p>每個人都能查看，只有管理員可以修改。</p>
+<ul>
+<li><b>電錶資料：</b>名稱、上層電錶、額定 kW。</li>
+<li><b>各電錶的判斷規則：</b>調整單一電錶的門檻。先按「預覽影響」，看有多少區間會改變，再儲存。人工決定過和已月結的資料不會變。</li>
+<li><b>台電契約：</b>電價方案、契約容量、功率因數和電價調整係數。</li>
+<li><b>假日行事曆：</b>匯入辦公日曆表，或單獨加入廠休和補班日。修改後不會自動重算已推估的值。</li>
+</ul>
+<figure><a href="img/manual/rules.webp" target="_blank" rel="noopener"><img src="img/manual/rules.webp" width="1800" height="928" loading="lazy" alt="充電樁夜間常停在同一個數字，可以把凍結值筆數設為 0，不檢查。"></a><figcaption>充電樁夜間常停在同一個數字，可以把凍結值筆數設為 0，不檢查。</figcaption></figure>
+</section>
+
+<section id="auto">
+<h2>自動匯入與通知</h2>
+<p>開啟後，檔案放進指定資料夾就會自動匯入，不必每天手動上傳。這項由管理員在「設定」最下方開啟。</p>
+<ol>
+<li>先手動匯入一次相同格式的檔案，讓系統記住欄位。</li>
+<li>到「設定」的「自動匯入與通知」，勾選「開啟自動匯入」。畫面會顯示資料夾位置。</li>
+<li>設定多久沒有新資料就通知、寄信頻率和收件人，按「儲存」。</li>
+<li>按「寄測試信」，確認收得到。</li>
+</ol>
+<ul>
+<li>檔案約 1 分鐘內處理。成功的移到 <code>done</code>，不能匯入的移到 <code>failed</code>。</li>
+<li>會通知的狀況：匯入失敗、自動匯入後出現新異常、電錶太久沒有資料，以及恢復。</li>
+<li>手動匯入和總分錶不平衡不會寄信。</li>
+<li>寄信主機要由安裝系統的人先設定。沒有設定時，狀況只會列在設定頁。</li>
+</ul>
+</section>
+
+<section id="users">
+<h2>使用者</h2>
+<p>只有管理員看得到這個分頁。</p>
+<ol>
+<li>填帳號和顯示名稱，選角色，按「新增使用者」。</li>
+<li>把畫面上的一次性密碼交給本人。密碼只會顯示這一次。</li>
+</ol>
+<figure><a href="img/manual/users.webp" target="_blank" rel="noopener"><img src="img/manual/users.webp" width="1800" height="405" loading="lazy" alt="使用者清單，可以變更角色、重設密碼或停用帳號。"></a><figcaption>使用者清單，可以變更角色、重設密碼或停用帳號。</figcaption></figure>
+<p>帳號只能停用，不能刪除，稽核紀錄才不會混淆。停用或重設密碼後，對方會立刻被登出。要做月結，至少要有兩個操作員或管理員帳號。</p>
+</section>
+
+<section id="limits">
+<h2>目前的限制</h2>
+<ul>
+<li><b>驗證程度：</b>所有功能都只以模擬資料測試過，還沒試過真實的電錶匯出檔。</li>
+<li><b>資料單位：</b>只支援 15 分鐘讀值，單位是 kWh 和 kW。</li>
+<li><b>電費：</b>單價還沒和台電公告原文核對。不支援低壓、特高壓、表燈，以及尖峰時間可變動方案。</li>
+<li><b>寄信：</b>還沒用正式的郵件服務測試過。</li>
+<li><b>總分錶平衡：</b>如果資料從第一天就有錯，只有分錶加總大於總錶時才抓得到。緩慢的偏移也抓不到。</li>
+<li><b>介面語言：</b>系統畫面和這份手冊目前只有繁體中文。</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>遇到問題時</h2>
+<dl>
+<dt>按鈕不能按，或看不到某個分頁</dt><dd>先看右上角自己的角色。檢視角色不能修改資料，「使用者」只有管理員看得到。</dd>
+<dt>不能送審</dt><dd>月結區塊會列出原因：月份還沒結束、有異常未處理，或有補傳資料未比對。</dd>
+<dt>不能修改某個月的資料</dt><dd>那個月已經送審或鎖定。審核中要先撤回或退回，已鎖定要由管理員解鎖。</dd>
+<dt>總分錶平衡顯示無法比對</dt><dd>到「設定」的「電錶資料」選出總錶，並為每顆分錶選上層電錶。</dd>
+<dt>重複匯入同一個檔案會怎樣</dt><dd>相同的讀值會略過，不會重複計算。</dd>
+<dt>「重置 Mock 資料」可以按嗎</dt><dd>已經匯入自己的資料時不要按。它會永久刪除匯入的資料、修改和稽核紀錄，無法復原。只有管理員看得到這個按鈕。</dd>
+<dt>怎麼安裝或更新系統</dt><dd>步驟在 GitHub 的<a href="https://github.com/geeksajen/EMS-VEE-POC#本機啟動">安裝說明</a>。</dd>
+</dl>
+</section>
+</main>
+</div>
+</div>
+<footer>© 2026 VEElab　公司名稱為暫定的示範內容。</footer>
+<script>
+{
+const box = document.querySelector(".toc details");
+if (matchMedia("(max-width:860px)").matches) box.open = false;
+addEventListener("beforeprint", () => document.querySelectorAll("img[loading]").forEach((i) => { i.loading = "eager"; }));
+const links = [...document.querySelectorAll(".toc a")];
+const parts = links.map((a) => document.querySelector(a.getAttribute("href")));
+const mark = () => {
+  let n = 0;
+  parts.forEach((s, i) => { if (s.getBoundingClientRect().top < 140) n = i; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) n = parts.length - 1;
+  links.forEach((a, i) => (i === n ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+};
+addEventListener("scroll", mark, { passive: true });
+mark();
+}
+</script>
+</body>
+</html>

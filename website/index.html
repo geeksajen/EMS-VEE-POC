@@ -42,7 +42,7 @@ nav.links a:hover{color:var(--acc)}
 .lang{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
 .lang button{border:0;border-radius:0;padding:8px 12px;min-height:40px;font-size:14px}
 .lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-@media(max-width:900px){nav.links{display:none}.lang{margin-left:auto}}
+@media(max-width:1000px){nav.links{display:none}.lang{margin-left:auto}}
 
 /* hero */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:clamp(20px,4vw,56px);padding-bottom:0}
@@ -79,6 +79,7 @@ nav.links a:hover{color:var(--acc)}
 .stage dd{margin:2px 0 0;color:var(--mute)}
 .stage a{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .stage img{display:block;width:100%;height:auto}
+.more{margin-top:clamp(32px,4vw,52px)}
 .status{margin-top:clamp(32px,4vw,52px);border-top:1px solid var(--mute);padding-top:16px;color:var(--mute);max-width:80ch}
 @media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
 
@@ -127,6 +128,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;f
       <a href="#problems" data-t="nav1">常見問題</a>
       <a href="#services" data-t="nav2">服務</a>
       <a href="#platform" data-t="nav6">平台功能</a>
+      <a href="manual.html" data-t="nav7">使用手冊</a>
       <a href="#process" data-t="nav3">運作方式</a>
       <a href="#principles" data-t="nav4">原則</a>
       <a href="#contact" data-t="nav5">聯絡我們</a>
@@ -187,6 +189,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;f
     <h2 data-t="fh">從匯入到月結，都在同一個後台</h2>
     <p class="lead" data-t="fp"></p>
     <div class="stages" id="stages"></div>
+    <p class="more"><a class="btn" href="manual.html" data-t="fm">閱讀使用手冊</a></p>
     <p class="status" data-t="fn"></p>
   </div>
 </section>
@@ -243,7 +246,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;f
 {
 const T = {
 tw: {
-  nav6:"平台功能",fh:"從匯入到月結，都在同一個後台",
+  nav7:"使用手冊",fm:"閱讀使用手冊",nav6:"平台功能",fh:"從匯入到月結，都在同一個後台",
   fp:"2026 年 12 月更新：讀值檔放進來之後，修正、核對、出月報到鎖定，每一步都有對應的功能。",
   fn:"平台仍在開發中，目前只以模擬資料測試，畫面中的電錶與數字都不是真實客戶資料。電費試算的單價尚未與台電公告原文核對，寄信通知也還沒有用正式的郵件服務測試過。",
   stages:[
@@ -307,7 +310,7 @@ tw: {
     ["總量優先於形狀","能從累積讀數確定的總用電量，清洗後不會改變。"]]
 },
 cn: {
-  nav6:"平台功能",fh:"从导入到月结，都在同一个后台",
+  nav7:"使用手册",fm:"阅读使用手册（繁体中文）",nav6:"平台功能",fh:"从导入到月结，都在同一个后台",
   fp:"2026 年 12 月更新：读数文件放进来之后，修正、核对、出月报到锁定，每一步都有对应的功能。",
   fn:"平台仍在开发中，目前只用模拟数据测试，画面中的电表与数字都不是真实客户数据，界面目前为繁体中文。电费试算的单价尚未与台电公告原文核对，邮件通知也还没有用正式的邮件服务测试过。",
   stages:[
@@ -371,7 +374,7 @@ cn: {
     ["总量优先于曲线","能从累计读数确定的总用电量，清洗后不会改变。"]]
 },
 en: {
-  nav6:"Platform",fh:"From import to month-end close in one console",
+  nav7:"Manual",fm:"Read the user manual (in Traditional Chinese)",nav6:"Platform",fh:"From import to month-end close in one console",
   fp:"Updated December 2026: once a readings file is in, there is a tool for each step, from correcting and cross-checking to reporting and locking the month.",
   fn:"The platform is still in development and has only been tested with simulated data. No meter or figure shown here belongs to a real customer, and the interface is currently in Traditional Chinese. Tariff rates have not yet been checked against the original Taipower notice, and email alerts have not been tested with a live mail service.",
   stages:[
