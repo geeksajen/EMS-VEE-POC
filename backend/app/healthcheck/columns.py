@@ -250,6 +250,10 @@ def _find_header(head: list[list[str]]) -> tuple[int, int, list[str]] | None:
         if not (names[t] if t < len(names) else "") and len(above) > 1:
             upper = [c.strip().lstrip("\ufeff") for c in head[above[-2]]]
             if t < len(upper) and upper[t]:
+                for i in range(t + 1, len(names)):  # a cell merged over several columns only fills the first
+                    upper += [""] * (i + 1 - len(upper))
+                    if names[i] and not upper[i] and i > t + 1:
+                        upper[i] = upper[i - 1]
                 names = [f"{a} {b}".strip() for a, b in zip(upper + [""] * len(names), names + [""] * len(upper))]
                 names = names[: max(len(upper), len(head[above[-1]]))]
     return r, t, names

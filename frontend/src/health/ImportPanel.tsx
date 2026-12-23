@@ -40,7 +40,7 @@ export default function ImportPanel({ run, demo, onImported, onReview, onConflic
           <span className="font-semibold">匯入 VEE 覆核</span>
           <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
             {!run.importable
-              ? "這筆體檢沒有保存原始檔案，請重新上傳 CSV 體檢後再匯入。"
+              ? "這筆體檢沒有保存原始檔案，請重新上傳檔案體檢後再匯入。"
               : run.imported_at
                 ? `已於 ${new Date(run.imported_at).toLocaleString()} 匯入。`
                 : "把這份資料放進覆核後台，逐筆處理異常。"}

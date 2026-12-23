@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
-import { readText } from "../readText";
 import { hcApi } from "./api";
+import { readTable, type Table } from "./readTable";
 import type { ColumnMapping, Inspection } from "./types";
 
 /** A chosen readings file: its text, and what its columns are. */
 export function useReadingsFile(onChange: () => void) {
   const [file, setFile] = useState<File | null>(null);
-  const [text, setText] = useState("");
+  const [table, setTable] = useState<Table | null>(null);
   const [found, setFound] = useState<Inspection | null>(null);
   const [mapping, setMappingState] = useState<ColumnMapping | null>(null);
   const [open, setOpen] = useState(false);
@@ -14,9 +14,11 @@ export function useReadingsFile(onChange: () => void) {
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
 
-  const choose = async (f: File | null) => {
+  const choose = async (f: File | null, sheet?: string) => {
     const turn = ++latest.current; // another file may be chosen while this one is read
     setFile(f);
+    // while another sheet is read, the list of sheets stays
+    setTable((t) => (sheet && t ? { ...t, sheet } : null));
     setFound(null);
     setMappingState(null);
     setOpen(false);
@@ -25,10 +27,11 @@ export function useReadingsFile(onChange: () => void) {
     onChange();
     if (!f) return;
     try {
-      const content = await readText(f);
-      const r = await hcApi.inspect(content);
+      const read = await readTable(f, sheet);
       if (turn !== latest.current) return;
-      setText(content);
+      setTable(read);
+      const r = await hcApi.inspect(read.text);
+      if (turn !== latest.current) return;
       setFound(r);
       setMappingState(r.mapping);
       setOpen(!r.ready);
@@ -44,7 +47,11 @@ export function useReadingsFile(onChange: () => void) {
     onChange();
   };
 
-  return { file, text, found, mapping, setMapping, open, setOpen, reading, error, choose };
+  const text = table?.text ?? "";
+  const sheets = table?.sheets ?? [];
+  const sheet = table?.sheet ?? null;
+  const name = file ? file.name + (sheets.length > 1 ? `（${sheet}）` : "") : "";
+  return { file, name, text, sheets, sheet, found, mapping, setMapping, open, setOpen, reading, error, choose };
 }
 
 /** How many answers the mapping still needs. */

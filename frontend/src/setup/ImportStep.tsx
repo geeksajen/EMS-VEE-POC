@@ -4,8 +4,8 @@ import { ImportIssues, TZ_OPTIONS } from "../health/HealthCheckPage";
 import ColumnMapper, { ColumnStatus } from "../health/ColumnMapper";
 import ImportPanel from "../health/ImportPanel";
 import type { HcRun } from "../health/types";
+import { TABLE_FILES, readTable } from "../health/readTable";
 import { openQuestions, useReadingsFile } from "../health/useReadingsFile";
-import { readText } from "../readText";
 
 /** Upload, look at what was understood, then import. */
 export default function ImportStep({ demo, onImported, onConflicts }: { demo: boolean; onImported: () => void; onConflicts: () => void }) {
@@ -22,9 +22,9 @@ export default function ImportStep({ demo, onImported, onConflicts }: { demo: bo
     setError(null);
     setRun(null);
     try {
-      const meters_csv = meters ? await readText(meters) : undefined;
+      const meters_csv = meters ? (await readTable(meters)).text : undefined;
       setRun(await hcApi.create({
-        source_name: source.file.name + (meters ? ` + ${meters.name}` : ""), readings_csv: source.text, meters_csv, tz_offset_minutes: tz, mapping: source.mapping,
+        source_name: source.name + (meters ? ` + ${meters.name}` : ""), readings_csv: source.text, meters_csv, tz_offset_minutes: tz, mapping: source.mapping,
       }));
     } catch (e) {
       setError((e as Error).message);
@@ -42,7 +42,7 @@ export default function ImportStep({ demo, onImported, onConflicts }: { demo: bo
   return (
     <div className="space-y-4">
       <div className="panel space-y-3 p-4 text-sm">
-        <p>選一個 15 分鐘讀值的 CSV 檔。欄位不必和下面的範例一樣，選好檔案後可以指定每一欄是什麼。Excel 檔請先另存成 CSV。</p>
+        <p>選一個 15 分鐘讀值的 CSV 或 Excel 檔。欄位不必和下面的範例一樣，選好檔案後可以指定每一欄是什麼。</p>
         <pre className="overflow-x-auto rounded-lg bg-slate-50 p-3 font-mono text-xs dark:bg-slate-800/60">timestamp,meter_id,metric_type,value{"\n"}2026-11-20 00:15:00,MAIN-A,kWh,3482931.5{"\n"}2026-11-20 00:15:00,MAIN-A,kW,84.2</pre>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           每顆電錶一欄、日期和時刻分開、只有 kWh 或只有 kW 也可以。可以參考
@@ -51,12 +51,12 @@ export default function ImportStep({ demo, onImported, onConflicts }: { demo: bo
         </p>
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
           <div>
-            <label className="label" htmlFor="setup-readings">讀值 CSV（必填）</label>
-            <input id="setup-readings" type="file" accept=".csv,text/csv" onChange={(e) => source.choose(e.target.files?.[0] ?? null)} />
+            <label className="label" htmlFor="setup-readings">讀值檔（必填）</label>
+            <input id="setup-readings" type="file" accept={TABLE_FILES} onChange={(e) => source.choose(e.target.files?.[0] ?? null)} />
           </div>
           <div>
-            <label className="label" htmlFor="setup-meters">電錶主檔 CSV（選填，也可以在下一步填寫）</label>
-            <input id="setup-meters" type="file" accept=".csv,text/csv" onChange={(e) => { setMeters(e.target.files?.[0] ?? null); setRun(null); }} />
+            <label className="label" htmlFor="setup-meters">電錶主檔（選填，也可以在下一步填寫）</label>
+            <input id="setup-meters" type="file" accept={TABLE_FILES} onChange={(e) => { setMeters(e.target.files?.[0] ?? null); setRun(null); }} />
           </div>
           <div>
             <label className="label" htmlFor="setup-tz">沒有標示時區的時間</label>

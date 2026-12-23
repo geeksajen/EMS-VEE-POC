@@ -3,7 +3,7 @@ from __future__ import annotations
 import gzip
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
@@ -15,6 +15,7 @@ from ..models import DataImport, HealthCheckRun, HealthCheckSource, MeterRules, 
 from ..vee.rules import overrides
 from .analyze import analyze
 from .columns import ColumnMapping, inspect_csv, mapping_problem, reuse
+from .excel import ExcelError, read_excel
 from .importer import DemoDataPresent, NothingToImport, import_readings
 from .parser import is_standard, parse_meters, parse_readings
 from .sample import generate
@@ -32,6 +33,18 @@ class RunRequest(BaseModel):
     mapping: ColumnMapping | None = Field(None, description="what the columns are; omit for the documented names")
 
 
+@router.post("/excel", dependencies=[Depends(require_operator)])
+def excel(
+    data: bytes = Body(..., media_type="application/octet-stream"),
+    sheet: str | None = Query(None, max_length=64),
+):
+    """One worksheet as CSV text, to be used wherever a CSV file is. Nothing is stored."""
+    try:
+        return read_excel(data, sheet, MAX_CSV_CHARS)
+    except ExcelError as e:
+        raise HTTPException(422, str(e)) from e
+
+
 class InspectRequest(BaseModel):
     readings_csv: str = Field(..., max_length=MAX_CSV_CHARS)
 
@@ -42,7 +55,7 @@ def inspect(req: InspectRequest, db: Session = Depends(get_db)):
     the documented columns, or the columns of an earlier import."""
     found = inspect_csv(req.readings_csv)
     if found is None:
-        raise HTTPException(422, "找不到讀值：沒有任何一列同時有日期和數字。請確認選對檔案；Excel 檔請先另存成 CSV")
+        raise HTTPException(422, "找不到讀值：沒有任何一列同時有日期和數字。請確認選對檔案；如果是從網頁或系統匯出的 .xls，請用 Excel 開啟後另存成 .xlsx")
     guess: ColumnMapping = found["mapping"]
     ready = is_standard(guess) and not mapping_problem(guess) and "kwh_interval" not in guess.metrics.values()
     remembered = False

@@ -16,9 +16,31 @@ const SINGLE: ColumnUse[] = ["time", "clock", "meter", "metric", "value"];
 
 const asking = "!border-amber-500 !bg-amber-50 dark:!bg-amber-950/40";
 
+/** Which worksheet is read; only shown when an Excel file has several. */
+function SheetPicker({ source: s }: { source: ReturnType<typeof useReadingsFile> }) {
+  if (s.sheets.length < 2 || !s.sheet) return null;
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-xs">
+      <span>這個檔案有 {s.sheets.length} 個工作表，讀取</span>
+      <select className="field !w-auto max-w-full" aria-label="工作表" value={s.sheet} onChange={(e) => s.choose(s.file, e.target.value)}>
+        {s.sheets.map((n) => <option key={n} value={n}>{n}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function ColumnStatus({ source }: { source: ReturnType<typeof useReadingsFile> }) {
+  return (
+    <div className="space-y-1.5 empty:hidden">
+      <SheetPicker source={source} />
+      <Understood source={source} />
+    </div>
+  );
+}
+
 /** One line when the columns are understood, the form when they are not. */
-export function ColumnStatus({ source: s }: { source: ReturnType<typeof useReadingsFile> }) {
-  if (s.reading) return <p role="status" className="text-xs text-slate-500">讀取欄位中…</p>;
+function Understood({ source: s }: { source: ReturnType<typeof useReadingsFile> }) {
+  if (s.reading) return <p role="status" className="text-xs text-slate-500">讀取檔案中…</p>;
   if (!s.found || s.open) return null;
   return (
     <p role="status" className="text-xs text-slate-500 dark:text-slate-400">

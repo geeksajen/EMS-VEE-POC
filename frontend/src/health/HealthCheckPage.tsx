@@ -16,8 +16,8 @@ import {
 import ColumnMapper, { ColumnStatus } from "./ColumnMapper";
 import Heatmap from "./Heatmap";
 import ImportPanel from "./ImportPanel";
+import { TABLE_FILES, readTable } from "./readTable";
 import { openQuestions, useReadingsFile } from "./useReadingsFile";
-import { readText } from "../readText";
 import type { Grade, HcRun, HcRunListItem, Injection, SeriesRow } from "./types";
 
 export const TZ_OPTIONS = [
@@ -102,10 +102,10 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
 
   const analyzeUpload = () =>
     go("analyze", async () => {
-      if (!source.file || !source.mapping) throw new Error("請先選擇讀值 CSV");
-      const meters_csv = metersFile ? await readText(metersFile) : undefined;
+      if (!source.file || !source.mapping) throw new Error("請先選擇讀值檔");
+      const meters_csv = metersFile ? (await readTable(metersFile)).text : undefined;
       const result = await hcApi.create({
-        source_name: source.file.name + (metersFile ? ` + ${metersFile.name}` : ""),
+        source_name: source.name + (metersFile ? ` + ${metersFile.name}` : ""),
         readings_csv: source.text,
         meters_csv,
         tz_offset_minutes: tz,
@@ -134,15 +134,15 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
         <div className="panel space-y-3 p-4">
           <h2 className="text-sm font-semibold">上傳資料</h2>
           <div>
-            <label className="label" htmlFor="hc-readings">讀值 CSV <span className="text-red-500">*</span></label>
-            <input id="hc-readings" type="file" accept=".csv,text/csv" className="block w-full text-xs file:mr-2 file:rounded-md file:border-0 file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-xs file:font-medium dark:file:bg-slate-800 dark:file:text-slate-200"
+            <label className="label" htmlFor="hc-readings">讀值檔（CSV 或 Excel） <span className="text-red-500">*</span></label>
+            <input id="hc-readings" type="file" accept={TABLE_FILES} className="block w-full text-xs file:mr-2 file:rounded-md file:border-0 file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-xs file:font-medium dark:file:bg-slate-800 dark:file:text-slate-200"
               onChange={(e) => source.choose(e.target.files?.[0] ?? null)} />
             <ColumnStatus source={source} />
             {source.error && <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">⚠ {source.error}</p>}
           </div>
           <div>
-            <label className="label" htmlFor="hc-meters">電錶主檔 CSV（選填）</label>
-            <input id="hc-meters" type="file" accept=".csv,text/csv" className="block w-full text-xs file:mr-2 file:rounded-md file:border-0 file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-xs file:font-medium dark:file:bg-slate-800 dark:file:text-slate-200"
+            <label className="label" htmlFor="hc-meters">電錶主檔（CSV 或 Excel，選填）</label>
+            <input id="hc-meters" type="file" accept={TABLE_FILES} className="block w-full text-xs file:mr-2 file:rounded-md file:border-0 file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-xs file:font-medium dark:file:bg-slate-800 dark:file:text-slate-200"
               onChange={(e) => setMetersFile(e.target.files?.[0] ?? null)} />
             <p className="mt-1 text-[11px] text-slate-500">提供額定功率與上下層關係，才會檢查超額定與總分錶平衡。</p>
           </div>
@@ -156,15 +156,15 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
             {busy === "analyze" ? "分析中…" : "開始體檢"}
           </button>
           <button className="text-xs text-blue-600 hover:underline dark:text-blue-400" onClick={() => setShowFormat((s) => !s)}>
-            {showFormat ? "收合格式說明" : "CSV 格式說明"}
+            {showFormat ? "收合格式說明" : "檔案格式說明"}
           </button>
           {showFormat && (
             <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-              <p><b>讀值 CSV</b>：一列一筆讀值。</p>
+              <p><b>讀值檔</b>：一列一筆讀值。</p>
               <pre className="overflow-x-auto font-mono">timestamp,meter_id,metric_type,value{"\n"}2026-11-20 00:15:00,MAIN-A,kWh_import,3482931.5{"\n"}2026-11-20 00:15:00,MAIN-A,kW_demand,84.2</pre>
               <p>metric_type：<code>kWh_import</code>（累積電度）或 <code>kW_demand</code>；也接受 kWh、kW。時間可含時區（如 +08:00、Z）。</p>
               <p>欄位和這裡不同也可以：選好檔案後，可以指定每一欄是什麼。</p>
-              <p><b>電錶主檔 CSV</b>：</p>
+              <p><b>電錶主檔</b>：</p>
               <pre className="overflow-x-auto font-mono">meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max</pre>
             </div>
           )}
@@ -254,7 +254,7 @@ function EmptyState({ canWrite }: { canWrite: boolean }) {
       <div className="text-4xl">🩺</div>
       <h2 className="text-lg font-semibold">電錶資料體檢</h2>
       <p className="max-w-lg text-sm text-slate-500 dark:text-slate-400">
-        上傳從 EMS 匯出的 15 分鐘讀值 CSV，系統會用 VEE 驗證規則逐筆檢查，產出每顆電錶的健康評等、每日異常熱力圖、總分錶平衡、異常事件清單與可能原因。體檢只做分析；看完結果後，可以再決定要不要匯入 VEE 覆核。
+        上傳從 EMS 匯出的 15 分鐘讀值（CSV 或 Excel），系統會用 VEE 驗證規則逐筆檢查，產出每顆電錶的健康評等、每日異常熱力圖、總分錶平衡、異常事件清單與可能原因。體檢只做分析；看完結果後，可以再決定要不要匯入 VEE 覆核。
       </p>
       <p className="text-sm text-slate-500 dark:text-slate-400">{canWrite ? "手邊沒有資料？按左側「一鍵產生並體檢」。" : "你的帳號只能檢視。請從左側的歷史紀錄選一筆體檢。"}</p>
     </div>
@@ -359,7 +359,7 @@ function Report({ run, dark }: { run: HcRun; dark: boolean }) {
         <Tile title="原始到達率" value={`${s.received_pct}%`} sub={`應有 ${s.expected_points.toLocaleString()} 個區間`} />
         <Tile title="可用率" value={`${s.usable_pct}%`} sub={`${s.flagged_points.toLocaleString()} 個區間有異常`} />
         <Tile title="異常事件" value={s.events} sub={`跳變 ${s.step_changes} 次 · 總分錶失衡 ${s.balance_flagged_days} 天`} />
-        <Tile title="匯入被拒收" value={`${s.rejected_rows} 列`} sub={`${run.rows_used.toLocaleString()} / ${run.rows_total.toLocaleString()} 列可用`} />
+        <Tile title="匯入被拒收" value={`${s.rejected_rows} 筆`} sub={`${run.rows_used.toLocaleString()} / ${run.rows_total.toLocaleString()} 筆可用`} />
       </div>
       {!s.has_meter_master && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
