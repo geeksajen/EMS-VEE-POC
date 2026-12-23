@@ -22,6 +22,7 @@ from .models import Meter
 from .reports.api import router as reports_router
 from .reports.closing import router as closing_router
 from .settings import router as settings_router
+from .setup import router as setup_router
 
 log = logging.getLogger("ems-vee")
 
@@ -71,4 +72,5 @@ app.include_router(billing_router, dependencies=[Depends(current_user)])
 app.include_router(reports_router, dependencies=[Depends(current_user)])
 app.include_router(closing_router, dependencies=[Depends(current_user)])
 app.include_router(settings_router, dependencies=[Depends(current_user)])
+app.include_router(setup_router, dependencies=[Depends(current_user)])
 app.include_router(healthcheck_router, dependencies=[Depends(current_user)])

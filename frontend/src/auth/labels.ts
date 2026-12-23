@@ -21,6 +21,7 @@ export const EVENT_LABEL: Record<string, string> = {
   ROLE_CHANGED: "變更角色",
   DATA_RESET: "重置資料",
   RULES_CHANGED: "變更電錶規則",
+  METERS_CHANGED: "修改電錶資料",
   CALENDAR_CHANGED: "變更行事曆",
   CONTRACT_CHANGED: "變更台電契約",
   MONTH_SUBMITTED: "月結送審",

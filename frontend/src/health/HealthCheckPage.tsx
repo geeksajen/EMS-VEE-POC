@@ -15,9 +15,10 @@ import {
 } from "./format";
 import Heatmap from "./Heatmap";
 import ImportPanel from "./ImportPanel";
+import { readText } from "../readText";
 import type { Grade, HcRun, HcRunListItem, Injection, SeriesRow } from "./types";
 
-const TZ_OPTIONS = [
+export const TZ_OPTIONS = [
   { v: 480, label: "UTC+8（台灣）" },
   { v: 540, label: "UTC+9" },
   { v: 420, label: "UTC+7" },
@@ -100,7 +101,7 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
   const analyzeUpload = () =>
     go("analyze", async () => {
       if (!readingsFile) throw new Error("請先選擇讀值 CSV");
-      const [readings_csv, meters_csv] = await Promise.all([readingsFile.text(), metersFile?.text()]);
+      const [readings_csv, meters_csv] = await Promise.all([readText(readingsFile), metersFile ? readText(metersFile) : undefined]);
       return hcApi.create({
         source_name: readingsFile.name + (metersFile ? ` + ${metersFile.name}` : ""),
         readings_csv,
@@ -483,7 +484,7 @@ function Report({ run, dark }: { run: HcRun; dark: boolean }) {
   );
 }
 
-function ImportIssues({ run }: { run: HcRun }) {
+export function ImportIssues({ run }: { run: HcRun }) {
   const [open, setOpen] = useState(false);
   const counts = run.import_issues.counts;
   return (

@@ -98,6 +98,31 @@ export interface BalanceGroup {
   notes: BalanceNote[];
 }
 
+export type SetupStep = "import" | "meters" | "contracts" | "calendar";
+
+export interface SetupStatus {
+  steps: { step: SetupStep; done: boolean; skipped: boolean }[];
+  remaining: number;
+  demo: boolean;
+  meters: number;
+  first_day: string | null;
+  last_day: string | null;
+  /** neither a main meter nor below one */
+  unplaced: string[];
+  unrated: string[];
+  mains: number;
+  missing_calendar_years: number[];
+}
+
+export type MeterEdit = Pick<Meter, "meter_id" | "name" | "is_main_meter" | "parent_meter_id" | "max_rated_kw">;
+
+export interface MetersSaved {
+  changed: number;
+  flagged: number;
+  cleared: number;
+  balance: { parent_name: string; children: number; unmetered_pct: number | null; no_data: string[] }[];
+}
+
 export interface Workspace {
   /** true while the VEE tables only hold generated demo data */
   demo: boolean;

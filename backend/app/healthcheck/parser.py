@@ -85,7 +85,8 @@ class MeterInfo:
     name: str
     max_rated_kw: float | None = None
     parent_meter_id: str | None = None
-    is_main_meter: bool = False
+    is_main_meter: bool | None = None  # None: not stated in the file
+    named: bool = True  # False: the file has no name, `name` is the id
     register_max: float | None = None
 
 
@@ -232,7 +233,8 @@ def parse_meters(text: str | None, issues: ImportIssues) -> dict[str, MeterInfo]
                 name=row.get("name") or mid,
                 max_rated_kw=_to_float(row.get("max_rated_kw", "")),
                 parent_meter_id=row.get("parent_meter_id") or None,
-                is_main_meter=row.get("is_main_meter", "").lower() in {"1", "true", "yes", "y", "是"},
+                is_main_meter=row["is_main_meter"].lower() in {"1", "true", "yes", "y", "是"} if row.get("is_main_meter") else None,
+                named=bool(row.get("name")),
                 register_max=_to_float(row.get("register_max", "")),
             )
         except ValueError:

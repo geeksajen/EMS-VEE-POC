@@ -1,21 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
+import { readText } from "../readText";
 import type { CalendarDay } from "../types";
 
 const WEEKDAY = "日一二三四五六";
 const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 
-/** Government files come in UTF-8 or, for older years, Big5. */
-async function readText(file: File): Promise<string> {
-  const bytes = await file.arrayBuffer();
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return new TextDecoder("big5").decode(bytes);
-  }
-}
-
-export default function CalendarPanel({ canEdit }: { canEdit: boolean }) {
+export default function CalendarPanel({ canEdit, onChanged }: { canEdit: boolean; onChanged?: () => void }) {
   const [days, setDays] = useState<CalendarDay[] | null>(null);
   const [year, setYear] = useState("");
   const [day, setDay] = useState("");
@@ -40,6 +31,7 @@ export default function CalendarPanel({ canEdit }: { canEdit: boolean }) {
       const text = await fn();
       await load();
       setMessage(text);
+      onChanged?.();
     } catch (e) {
       setError((e as Error).message);
     } finally {

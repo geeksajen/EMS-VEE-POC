@@ -119,11 +119,13 @@ def _upsert_meters(db: Session, meter_ids: list[str], master: dict[str, MeterInf
         meter = db.get(Meter, mid)
         if meter is None:
             db.add(Meter(meter_id=mid, name=info.name if info else mid, max_rated_kw=rated,
-                         is_main_meter=info.is_main_meter if info else False))
+                         is_main_meter=bool(info and info.is_main_meter)))
             created += 1
         elif info:
-            meter.name = info.name
-            meter.is_main_meter = info.is_main_meter
+            # an empty field in the file must not undo what was entered in the application
+            meter.name = info.name if info.named else meter.name
+            if info.is_main_meter is not None:
+                meter.is_main_meter = info.is_main_meter
             if rated and meter.max_rated_kw and rated != meter.max_rated_kw:
                 rerated.append(f"{mid} {meter.max_rated_kw:g} → {rated:g} kW")
             meter.max_rated_kw = rated or meter.max_rated_kw
@@ -138,6 +140,10 @@ def _upsert_meters(db: Session, meter_ids: list[str], master: dict[str, MeterInf
             orphans.append(mid)
             continue
         db.get(Meter, mid).parent_meter_id = parent
+        db.get(Meter, mid).is_main_meter = False
+        above = db.get(Meter, parent)
+        if above.parent_meter_id is None and (parent not in master or master[parent].is_main_meter is None):
+            above.is_main_meter = True  # not stated, but it has sub-meters and nothing above it
     db.flush()
 
     if rerated:

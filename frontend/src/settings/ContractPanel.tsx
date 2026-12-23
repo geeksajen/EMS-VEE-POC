@@ -14,7 +14,7 @@ const FIELDS: { key: NumKey; label: (p: TariffPlan) => string; hint: string; emp
   { key: "coefficient", label: () => "電價調整係數", hint: "部分行業適用；留空為 1，只乘流動電費", empty: 1 },
 ];
 
-export default function ContractPanel({ canEdit }: { canEdit: boolean }) {
+export default function ContractPanel({ canEdit, onChanged }: { canEdit: boolean; onChanged?: () => void }) {
   const [data, setData] = useState<ContractSettings | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -26,6 +26,7 @@ export default function ContractPanel({ canEdit }: { canEdit: boolean }) {
     setEditing(null);
     setSaved(text);
     load();
+    onChanged?.();
   };
 
   return (

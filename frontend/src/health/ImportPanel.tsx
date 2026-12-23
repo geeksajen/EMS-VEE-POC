@@ -6,7 +6,8 @@ interface Props {
   run: HcRun;
   demo: boolean;
   onImported: (at: string) => void;
-  onReview: () => void;
+  /** left out where the next step is something else than the review */
+  onReview?: () => void;
   onConflicts: () => void;
 }
 
@@ -46,7 +47,7 @@ export default function ImportPanel({ run, demo, onImported, onReview, onConflic
           </span>
         </div>
         <div className="flex gap-2">
-          {run.imported_at && <button className="btn btn-primary" onClick={onReview}>前往覆核</button>}
+          {run.imported_at && onReview && <button className="btn btn-primary" onClick={onReview}>前往覆核</button>}
           {run.importable && !open && (
             <button className={`btn ${run.imported_at ? "btn-ghost" : "btn-primary"}`} onClick={() => setOpen(true)}>
               {run.imported_at ? "再匯入一次" : "匯入 VEE"}

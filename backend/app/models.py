@@ -129,6 +129,16 @@ class BillingContract(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
+class SetupSkip(Base):
+    """A step of the guided setup that does not apply here, see app.setup."""
+
+    __tablename__ = "setup_skips"
+
+    step: Mapped[str] = mapped_column(String(16), primary_key=True)
+    actor_id: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
 class CalendarDay(Base):
     """Local days that differ from Mon-Fri working, Sat-Sun off. Survives a data reset."""
 
@@ -345,7 +355,7 @@ class SecurityLog(Base):
 VEE_TABLES = [
     Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__,
     DataImport.__table__, BackfillConflict.__table__, MonthClosing.__table__, MeterRules.__table__,
-    BalanceNote.__table__, BillingContract.__table__,
+    BalanceNote.__table__, BillingContract.__table__, SetupSkip.__table__,
 ]
 
 

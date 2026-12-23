@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import AccountMenu from "./auth/AccountMenu";
 import ReportPage from "./report/ReportPage";
 import SettingsPage from "./settings/SettingsPage";
+import SetupPage from "./setup/SetupPage";
 import UsersPage from "./auth/UsersPage";
 import AuditDrawer from "./components/AuditDrawer";
 import { BalancePanel, BalanceQueue } from "./components/BalanceReview";
@@ -25,6 +26,7 @@ import type {
   Meter,
   MetricType,
   Selection,
+  SetupStatus,
   TelemetrySeries,
   User,
   Workspace,
@@ -34,12 +36,14 @@ const DAY = 24 * 3600 * 1000;
 
 type Toast = { kind: "ok" | "err"; text: string } | null;
 
-type View = "review" | "conflicts" | "health" | "report" | "settings" | "users";
+type View = "setup" | "review" | "conflicts" | "health" | "report" | "settings" | "users";
 
 export default function App({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   const canWrite = user.role !== "viewer";
   const isAdmin = user.role === "admin";
   const [dark, setDark] = useState(() => localStorage.getItem("ems-vee.theme") === "dark");
+  const [firstVisit] = useState(() => localStorage.getItem("ems-vee.view") === null);
+  const [setup, setSetup] = useState<SetupStatus | null>(null);
   const [view, setView] = useState<View>(() =>
     localStorage.getItem("ems-vee.view") === "health" ? "health" : "review",
   );
@@ -87,6 +91,17 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
     const id = setTimeout(() => setToast(null), toast.kind === "err" ? 7000 : 4000);
     return () => clearTimeout(id);
   }, [toast]);
+
+  useEffect(() => {
+    if (canWrite) api.setup().then(setSetup).catch(() => undefined);
+  }, [canWrite, refreshKey]);
+  // someone new to an installation that is not set up yet starts with the guide
+  const guided = useRef(false);
+  useEffect(() => {
+    if (!setup || guided.current) return;
+    guided.current = true;
+    if (firstVisit && setup.remaining > 0) setView("setup");
+  }, [setup, firstVisit]);
 
   // bootstrap
   useEffect(() => {
@@ -236,7 +251,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
           </div>
         </div>
         <nav className="ml-4 flex overflow-hidden rounded-lg border border-slate-200 text-sm dark:border-slate-700" aria-label="功能">
-          {([["review", "VEE 覆核"], ["conflicts", "補傳比對"], ["health", "資料體檢"], ["report", "月報與匯出"], ["settings", "規則與行事曆"], ...(isAdmin ? [["users", "使用者"]] : [])] as [View, string][]).map(([v, label]) => (
+          {([...(canWrite && setup && (setup.remaining > 0 || view === "setup") ? [["setup", "開始使用"]] : []), ["review", "VEE 覆核"], ["conflicts", "補傳比對"], ["health", "資料體檢"], ["report", "月報與匯出"], ["settings", "設定"], ...(isAdmin ? [["users", "使用者"]] : [])] as [View, string][]).map(([v, label]) => (
             <button
               key={v}
               onClick={() => setView(v)}
@@ -244,6 +259,9 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
               className={`px-3 py-1.5 ${view === v ? "bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900" : "hover:bg-slate-50 dark:hover:bg-slate-800"}`}
             >
               {label}
+              {v === "setup" && !!setup?.remaining && (
+                <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-xs font-semibold text-white" title="還沒完成的步驟">{setup.remaining}</span>
+              )}
               {v === "conflicts" && !!workspace?.open_conflicts && (
                 <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-xs font-semibold text-white">{workspace.open_conflicts.toLocaleString()}</span>
               )}
@@ -306,10 +324,25 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
         </div>
       )}
 
-      {view === "users" && isAdmin ? <UsersPage me={user} /> : view === "report" ? (
+      {view === "setup" && canWrite ? (
+        <SetupPage
+          status={setup}
+          role={user.role}
+          onChanged={() => {
+            setSelection(null);
+            setActiveEvent(null);
+            setFocus(null);
+            setFilters((f) => ({ ...f, meter_id: "" }));
+            refresh();
+          }}
+          onReview={() => setView("review")}
+          onConflicts={() => setView("conflicts")}
+          onReport={() => setView("report")}
+        />
+      ) : view === "users" && isAdmin ? <UsersPage me={user} /> : view === "report" ? (
         <ReportPage user={user} dark={dark} meters={meters} reasonLabels={reasonLabels} onClosing={refresh} />
       ) : view === "settings" ? (
-        <SettingsPage canEdit={isAdmin} onChanged={refresh} />
+        <SettingsPage canEdit={isAdmin} onChanged={refresh} onGuide={canWrite ? () => setView("setup") : undefined} />
       ) : view === "conflicts" ? (
         <ConflictsPage
           dark={dark}

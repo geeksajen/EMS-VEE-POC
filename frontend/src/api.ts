@@ -13,7 +13,9 @@ import type {
   Kpi,
   Meta,
   Meter,
+  MeterEdit,
   MeterRules,
+  MetersSaved,
   MetricType,
   MonthlyReport,
   ReportMonth,
@@ -21,6 +23,8 @@ import type {
   RuleImpact,
   RuleSet,
   SecurityEvent,
+  SetupStatus,
+  SetupStep,
   TelemetrySeries,
   User,
   VeeStatus,
@@ -90,6 +94,9 @@ export const authApi = {
 export const api = {
   meta: () => request<Meta>("/api/meta"),
   meters: () => request<Meter[]>("/api/meters"),
+  saveMeters: (meters: MeterEdit[]) => post<MetersSaved>("/api/meters", { meters }, "PUT"),
+  setup: () => request<SetupStatus>("/api/setup"),
+  skipStep: (step: SetupStep, skip: boolean) => request<unknown>(`/api/setup/${step}/skip`, { method: skip ? "POST" : "DELETE" }),
   workspace: () => request<Workspace>("/api/workspace"),
   conflicts: (resolved: boolean) => request<{ total: number; items: Conflict[] }>(`/api/conflicts${qs({ resolved })}`),
   resolveConflicts: (conflict_ids: number[], decision: "KEEP" | "ADOPT", comment: string) =>

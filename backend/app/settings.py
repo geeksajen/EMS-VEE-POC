@@ -69,7 +69,7 @@ def list_rules(db: Session = Depends(get_db)):
     }
 
 
-def _change(db: Session, meter_id: str, new: RuleSet, actor: str) -> dict:
+def change_rules(db: Session, meter_id: str, new: RuleSet, actor: str) -> dict:
     """Store the rules and judge the existing data again. The caller commits or rolls back."""
     meter = db.get(Meter, meter_id)
     if meter is None:
@@ -98,7 +98,7 @@ def _show(key: str, v: float | None) -> str:
 def preview_rules(meter_id: str, req: RuleSet, user: User = Depends(require_admin), db: Session = Depends(get_db)):
     """What saving these rules would do to the existing data. Changes nothing."""
     try:
-        return _change(db, meter_id, req, user.username)
+        return change_rules(db, meter_id, req, user.username)
     finally:
         db.rollback()
 
@@ -106,7 +106,7 @@ def preview_rules(meter_id: str, req: RuleSet, user: User = Depends(require_admi
 @router.put("/rules/{meter_id}")
 def save_rules(meter_id: str, req: RuleSet, user: User = Depends(require_admin), db: Session = Depends(get_db)):
     try:
-        result = _change(db, meter_id, req, user.username)
+        result = change_rules(db, meter_id, req, user.username)
         if result["changed"]:
             log_event(db, "RULES_CHANGED", user.username, user.username, f"{meter_id}：{'；'.join(result['changed'])}")
         db.commit()
