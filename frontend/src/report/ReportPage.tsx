@@ -100,6 +100,11 @@ export default function ReportPage({ user, dark, meters, reasonLabels, onClosing
               <p className={`text-sm ${report.final ? "text-slate-600 dark:text-slate-300" : "text-amber-800 dark:text-amber-300"}`}>
                 {report.final ? "✓" : "◆"} {stateText(report)}
               </p>
+              {!!report.imbalanced_days && (
+                <p className="text-sm text-amber-800 dark:text-amber-300">
+                  ◆ 有 {report.imbalanced_days} 天總錶與分錶加總不符，尚未確認原因。請到「VEE 覆核」的「總分錶平衡」查看。
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
               <div>

@@ -38,6 +38,10 @@ KWH_RANGE_TOLERANCE = 1.05          # interval kWh may not exceed rated_kW * 0.2
 # Note: for cumulative registers the first delta after a gap always spans
 # several intervals, so it is flagged SPIKE unconditionally.
 
+# Main / sub-meter balance: share of the main meter that no sub-meter measures
+BALANCE_BAND_PP = 3.0               # a day further from the usual share than this is flagged
+BALANCE_DAY_COVERAGE = 0.85         # days with fewer comparable intervals are not judged
+
 # ---- Estimation rules -------------------------------------------------------
 MAX_LINEAR_INTERVALS = 4            # runs <= 1h => linear interpolation, longer => like-day
 LIKE_DAY_MAX_DAYS = 5               # average at most N reference days

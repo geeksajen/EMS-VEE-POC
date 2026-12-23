@@ -363,6 +363,8 @@ flowchart TD
 
 ### 8.2 ② 總分表平衡檢查（Sum Check）
 
+> **已完成**：見 `backend/app/vee/balance.py` 與「VEE 覆核 → 總分錶平衡」。實作與下面的構想有兩點不同：以「天」為單位比較，避免單一區間的雜訊；不新增 quality 位元，結果即時計算，只有人的判斷存在 `balance_notes`。以下保留當初的構想。
+
 **現況**：`meters` 表已經描述了階層：`MTR-MAIN-01` 是總表（`is_main_meter = True`），`MTR-HVAC-02` 與 `MTR-LIGHT-03` 的 `parent_meter_id` 都指向它。但目前所有驗證都只看單一電錶。
 
 **物理關係**：總表 = Σ 分表 + 未計量負載 + 線損。在 Mock 資料中，總表的真實值就是 `hv + li + ot`，其中 `other_kw()` 代表未分表計量的其他負載（約 32–60 kW）。

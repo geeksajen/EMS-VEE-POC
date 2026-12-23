@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FLAG_LABEL, METRIC_LABEL, STATUS_COLORS, STATUS_ICON, STATUS_LABEL, durationLabel, fmtRange } from "../theme";
 import type { ExceptionEvent, Meter, VeeStatus } from "../types";
 
@@ -17,11 +18,12 @@ interface Props {
   activeId: string | null;
   onPick: (e: ExceptionEvent) => void;
   dark: boolean;
+  tabs: ReactNode;
 }
 
 const QUEUE_STATUSES: VeeStatus[] = ["FAILED_UNRESOLVED", "ESTIMATED"];
 
-export default function ExceptionQueue({ events, meters, anomalyFlags, filters, onFilters, activeId, onPick, dark }: Props) {
+export default function ExceptionQueue({ events, meters, anomalyFlags, filters, onFilters, activeId, onPick, dark, tabs }: Props) {
   const C = STATUS_COLORS[dark ? "dark" : "light"];
   const set = (patch: Partial<QueueFilters>) => onFilters({ ...filters, ...patch });
   const toggle = (s: VeeStatus) =>
@@ -32,6 +34,7 @@ export default function ExceptionQueue({ events, meters, anomalyFlags, filters, 
 
   return (
     <aside className="panel flex min-h-0 flex-col">
+      {tabs}
       <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-semibold">異常佇列 Exception Queue</h2>

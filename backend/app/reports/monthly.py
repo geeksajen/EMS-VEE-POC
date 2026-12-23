@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from ..config import INTERVAL, INTERVALS_PER_DAY, SITE_UTC_OFFSET
 from ..models import BackfillConflict, Meter, TelemetryAuditLog, TelemetryEffective, TelemetryRaw, User, utcnow
 from ..quality import ANOMALY_FLAGS, FLAG_LABELS, AuditAction, ConflictStatus, MetricType, Quality, VeeStatus
+from ..vee.balance import open_days
 
 KWH, KW = MetricType.KWH_IMPORT.value, MetricType.KW_DEMAND.value
 SITE_TZ = timezone(SITE_UTC_OFFSET)
@@ -149,6 +150,7 @@ def monthly_report(db: Session, first: date) -> dict:
         # final = nothing in this month is still waiting for somebody
         "final": bool(out) and ended and not partial and not unresolved and not open_conflicts,
         "month_ended": ended, "meters_partial": partial, "unresolved_points": unresolved, "open_conflicts": open_conflicts,
+        "imbalanced_days": open_days(db, first, end_day),  # a hint, does not keep the month from being final
         "top_level": {
             "meters": [m["name"] for m in top],
             "kwh": round(sum(m["kwh"] for m in top), 3) if top else None,

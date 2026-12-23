@@ -94,6 +94,24 @@ class MeterRules(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
+class BalanceNote(Base):
+    """What a person decided about a main / sub-meter imbalance, see vee.balance.
+    Never deleted, only revoked."""
+
+    __tablename__ = "balance_notes"
+
+    note_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    parent_meter_id: Mapped[str] = mapped_column(String(64), ForeignKey("meters.meter_id"))
+    start_day: Mapped[date] = mapped_column(Date)
+    end_day: Mapped[date] = mapped_column(Date)
+    decision: Mapped[str] = mapped_column(String(16))  # BalanceDecision
+    comment: Mapped[str] = mapped_column(Text)
+    actor_id: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    revoked_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
 class CalendarDay(Base):
     """Local days that differ from Mon-Fri working, Sat-Sun off. Survives a data reset."""
 
@@ -310,6 +328,7 @@ class SecurityLog(Base):
 VEE_TABLES = [
     Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__,
     DataImport.__table__, BackfillConflict.__table__, MonthClosing.__table__, MeterRules.__table__,
+    BalanceNote.__table__,
 ]
 
 

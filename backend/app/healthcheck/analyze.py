@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from statistics import median
 
-from ..config import INTERVAL
+from ..config import BALANCE_BAND_PP, BALANCE_DAY_COVERAGE, INTERVAL
 from ..quality import MetricType, Quality, anomaly_names
 from ..vee.rules import Rules
 from ..vee.series import RawPoint, derive_points
@@ -33,8 +33,6 @@ GOOD_USABLE, WARN_USABLE = 99.5, 97.0
 LONG_GAP_INTERVALS = 96            # >= 1 day
 STEP_UP, STEP_DOWN = 1.8, 0.55
 DAY_COVERAGE_STEP = 0.90
-DAY_COVERAGE_BALANCE = 0.85
-BALANCE_BAND_PP = 3.0
 MAX_EVENTS = 2000
 
 
@@ -196,8 +194,8 @@ def _balance(series: dict[tuple[str, str], _Series], meters: dict[str, MeterInfo
         rows, xs = [], []
         for d in days:
             expected, matched, pv, kv, unusable = by_day.get(d, [0, 0, 0.0, 0.0, Counter()])
-            if not expected or matched / expected < DAY_COVERAGE_BALANCE or pv <= 0:
-                worst = [mid for mid, n in unusable.most_common() if n > expected * (1 - DAY_COVERAGE_BALANCE)]
+            if not expected or matched / expected < BALANCE_DAY_COVERAGE or pv <= 0:
+                worst = [mid for mid, n in unusable.most_common() if n > expected * (1 - BALANCE_DAY_COVERAGE)]
                 rows.append({"date": str(d), "unmetered_pct": None, "insufficient": worst or [mid for mid, _ in unusable.most_common(3)]})
                 continue
             pct = 100.0 * (pv - kv) / pv

@@ -5,6 +5,7 @@ import ReportPage from "./report/ReportPage";
 import SettingsPage from "./settings/SettingsPage";
 import UsersPage from "./auth/UsersPage";
 import AuditDrawer from "./components/AuditDrawer";
+import { BalancePanel, BalanceQueue } from "./components/BalanceReview";
 import ConflictsPage from "./components/ConflictsPage";
 import EditDialog from "./components/EditDialog";
 import EditToolbar from "./components/EditToolbar";
@@ -14,6 +15,7 @@ import TimeSeriesChart, { type Layers } from "./components/TimeSeriesChart";
 import HealthCheckPage from "./health/HealthCheckPage";
 import { ACTION_LABEL, METRIC_LABEL, STATUS_COLORS, STATUS_ICON } from "./theme";
 import type {
+  BalanceGroup,
   EditAction,
   EditRequest,
   ExceptionEvent,
@@ -64,6 +66,9 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   const [layers, setLayers] = useState<Layers>({ raw: true, effective: true, unresolved: true, limit: true });
   const [dialog, setDialog] = useState<EditAction | null>(null);
   const [auditOpen, setAuditOpen] = useState(false);
+  const [queue, setQueue] = useState<"points" | "balance">("points");
+  const [groups, setGroups] = useState<BalanceGroup[] | null>(null);
+  const [balanceEvent, setBalanceEvent] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast>(null);
@@ -106,6 +111,10 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
     if (kpiScope === "meter" && !meters.some((m) => m.meter_id === meterId)) return;
     api.kpi(kpiScope === "meter" ? meterId : undefined).then(setKpi).catch(() => undefined);
   }, [kpiScope, meters, meterId]);
+
+  useEffect(() => {
+    if (view === "review") api.balance().then(setGroups).catch(() => undefined);
+  }, [view, refreshKey]);
 
   useEffect(() => {
     if (filters.statuses.length === 0) {
@@ -179,6 +188,23 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   const resetWarning = workspace?.demo
     ? "將清空所有資料（含稽核紀錄）並重新產生 Mock 資料、執行驗證。確定？"
     : `目前是匯入的資料（共匯入 ${workspace?.imports.length ?? 0} 次），不是 Mock 資料。\n\n重置會永久刪除匯入的原始資料、人工編輯與稽核紀錄，無法復原。確定要刪除？`;
+
+  const openBalance = groups?.reduce((n, g) => n + g.events.filter((e) => e.status === "OPEN").length, 0) ?? 0;
+  const queueTabs = (
+    <div className="flex border-b border-slate-200 text-sm dark:border-slate-800" role="group" aria-label="清單">
+      {([["points", "單一電錶異常", 0], ["balance", "總分錶平衡", openBalance]] as const).map(([q, label, n]) => (
+        <button
+          key={q}
+          onClick={() => setQueue(q)}
+          aria-pressed={queue === q}
+          className={`-mb-px flex-1 border-b-2 px-2 py-2.5 ${queue === q ? "border-brand font-semibold" : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"}`}
+        >
+          {label}
+          {n > 0 && <span className="ml-1.5 rounded-full bg-brand px-1.5 py-0.5 text-xs font-semibold text-white">{n}</span>}
+        </button>
+      ))}
+    </div>
+  );
 
   const C = STATUS_COLORS[dark ? "dark" : "light"];
   const layerDefs: { key: keyof Layers; label: string; swatch: JSX.Element }[] = [
@@ -313,6 +339,26 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
       <KpiBar kpi={kpi} dark={dark} scope={kpiScope} meterName={meter?.name} meterCount={meters.length} onScope={setKpiScope} />
 
       <main className="grid min-h-0 flex-1 grid-cols-[340px_minmax(0,1fr)] gap-4 p-4">
+        {queue === "balance" ? (
+          <>
+            <BalanceQueue groups={groups} activeId={balanceEvent} onPick={setBalanceEvent} dark={dark} tabs={queueTabs} />
+            <BalancePanel
+              groups={groups}
+              activeId={balanceEvent}
+              canWrite={canWrite}
+              dark={dark}
+              onChanged={(text) => {
+                notify("ok", text);
+                refresh();
+              }}
+              onShow={(m, start, end) => {
+                setQueue("points");
+                setActiveEvent(null);
+                focusOn(m, "kWh_import", start, end);
+              }}
+            />
+          </>
+        ) : (<>
         <ExceptionQueue
           events={events}
           meters={meters}
@@ -322,6 +368,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
           activeId={activeEvent}
           onPick={pickEvent}
           dark={dark}
+          tabs={queueTabs}
         />
 
         <section className="panel flex min-h-0 flex-col">
@@ -419,6 +466,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
             }}
           />
         </section>
+        </>)}
       </main>
 
       {dialog && meter && selection && seriesMatches && meta && (

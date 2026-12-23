@@ -107,6 +107,11 @@ class ClosingStatus(str, Enum):
     REOPENED = "REOPENED"    # was locked, then unlocked by an admin
 
 
+class BalanceDecision(str, Enum):
+    EXPLAINED = "EXPLAINED"        # these days are known and understood
+    NEW_BASELINE = "NEW_BASELINE"  # the level from this day on is the usual one
+
+
 ACTIVE_CLOSINGS = (ClosingStatus.SUBMITTED.value, ClosingStatus.LOCKED.value)
 
 

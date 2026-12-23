@@ -1,5 +1,7 @@
 import type {
   AuditRecord,
+  BalanceDecision,
+  BalanceGroup,
   CalendarDay,
   ClosingStep,
   Conflict,
@@ -90,6 +92,10 @@ export const api = {
   conflicts: (resolved: boolean) => request<{ total: number; items: Conflict[] }>(`/api/conflicts${qs({ resolved })}`),
   resolveConflicts: (conflict_ids: number[], decision: "KEEP" | "ADOPT", comment: string) =>
     post<{ resolved: number }>("/api/conflicts/resolve", { conflict_ids, decision, comment }),
+  balance: () => request<BalanceGroup[]>("/api/balance"),
+  addBalanceNote: (body: { parent_meter_id: string; start_day: string; end_day: string; decision: BalanceDecision; comment: string }) =>
+    post<unknown>("/api/balance/notes", body),
+  revokeBalanceNote: (note_id: number) => post<unknown>(`/api/balance/notes/${note_id}/revoke`, {}),
   reportMonths: () => request<ReportMonth[]>("/api/reports/months"),
   monthlyReport: (month: string) => request<MonthlyReport>(`/api/reports/monthly${qs({ month })}`),
   monthlyExcelUrl: (month: string, closing_id?: number) => `/api/reports/monthly.xlsx${qs({ month, closing_id })}`,

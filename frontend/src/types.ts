@@ -43,6 +43,61 @@ export interface CalendarDay {
   name: string;
 }
 
+export type BalanceDecision = "EXPLAINED" | "NEW_BASELINE";
+
+export interface BalanceDay {
+  date: string;
+  day_off: boolean;
+  status: "OK" | "INSUFFICIENT" | "OPEN" | "EXPLAINED";
+  main_kwh: number;
+  sub_kwh: number;
+  /** share of the main meter that no sub-meter measures; null: not comparable or the main meter stands still */
+  unmetered_pct: number | null;
+  baseline_pct: number | null;
+  insufficient: string[];
+}
+
+export interface BalanceEvent {
+  event_id: string;
+  status: "OPEN" | "EXPLAINED";
+  start_day: string;
+  end_day: string;
+  days: number;
+  /** unmetered share above or below the usual level */
+  direction: "HIGH" | "LOW";
+  unmetered_pct: number | null;
+  baseline_pct: number | null;
+  /** > 0: the sub-meters add up to this much too much */
+  excess_kwh: number;
+  suspects: { kind: "FACTOR" | "STOPPED"; meter_id: string; name: string; factor: number }[];
+  not_measured: string[];
+  note_id: number | null;
+}
+
+export interface BalanceNote {
+  note_id: number;
+  start_day: string;
+  end_day: string;
+  decision: BalanceDecision;
+  comment: string;
+  actor_name: string;
+  created_at: string;
+  revoked_by: string | null;
+  revoked_at: string | null;
+}
+
+export interface BalanceGroup {
+  parent_meter_id: string;
+  parent_name: string;
+  children: { meter_id: string; name: string }[];
+  band_pp: number;
+  baseline_pct: number | null;
+  no_data: string[];
+  days: BalanceDay[];
+  events: BalanceEvent[];
+  notes: BalanceNote[];
+}
+
 export interface Workspace {
   /** true while the VEE tables only hold generated demo data */
   demo: boolean;
@@ -119,6 +174,8 @@ export interface MonthlyReport {
   meters_partial: number;
   unresolved_points: number;
   open_conflicts: number;
+  /** absent in reports stored before this check existed */
+  imbalanced_days?: number;
   top_level: { meters: string[]; kwh: number | null; kwh_not_measured: number };
   meters: ReportMeter[];
   changes: {

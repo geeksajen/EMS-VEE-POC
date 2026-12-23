@@ -11,6 +11,7 @@ from .api import public_router, router
 from .auth.api import router as auth_router
 from .auth.deps import current_user
 from .auth.service import bootstrap_admin
+from .balance import router as balance_router
 from .conflicts import router as conflicts_router
 from .config import INITIAL_ADMIN_PASSWORD
 from .database import SessionLocal, engine
@@ -64,6 +65,7 @@ app.include_router(auth_router)
 # everything else needs a signed-in user; writing endpoints also check the role
 app.include_router(router, dependencies=[Depends(current_user)])
 app.include_router(conflicts_router, dependencies=[Depends(current_user)])
+app.include_router(balance_router, dependencies=[Depends(current_user)])
 app.include_router(reports_router, dependencies=[Depends(current_user)])
 app.include_router(closing_router, dependencies=[Depends(current_user)])
 app.include_router(settings_router, dependencies=[Depends(current_user)])

@@ -88,6 +88,8 @@ def workbook(r: dict) -> bytes:
     s.row("月結", closing_text(r.get("closing")))
     s.row("最上層電錶合計 kWh", r["top_level"]["kwh"], "、".join(r["top_level"]["meters"]))
     s.row("其中推估與人工編輯 kWh", r["top_level"]["kwh_not_measured"])
+    if r.get("imbalanced_days"):  # absent in reports stored before this check existed
+        s.row("總分錶平衡", f"有 {r['imbalanced_days']} 天總錶與分錶加總不符，尚未確認原因")
     s.row("產生時間", r["generated_at"], r["timezone"])
     s.row("時間標示", "每個區間以結束時間標示；每月 1 日 00:00 的讀數屬於前一個月")
     s.row()
