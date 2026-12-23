@@ -111,6 +111,21 @@ def workbook(r: dict) -> bytes:
             s.row(d["date"].isoformat(), m["name"], m["meter_id"], round(d["measured"] + d["estimated"] + d["edited"], 3),
                   d["measured"], d["estimated"], d["edited"], d["unresolved_points"])
 
+    if r.get("bills"):  # absent in reports stored before the estimate existed
+        s = _Sheet(wb, "電費試算", [30, 12, 16, 8, 14, 16, 60])
+        for b in r["bills"]:
+            s.row(f"{b['name']}（{b['meter_id']}）", bold=True)
+            s.row("電價", b["plan_label"], b["tariff"])
+            s.head("項目", "季節", "數量", "單位", "單價（元）", "金額（元，含稅）", "說明")
+            for x in b["lines"]:
+                s.row(x["label"], x["season"], x["quantity"], x["unit"], x["rate"], x["amount"],
+                      f"占本月天數 {x['share']:.0%}" if x["unit"] == "kW" and x["share"] < 1 else None)
+            s.row("功率因數調整", None, None, None, None, b["power_factor_amount"])
+            s.row("合計", None, b["kwh"], "kWh", b["average"], b["total"], "試算結果，實際金額以台電帳單為準", bold=True)
+            for note in b["notes"]:
+                s.row(note)
+            s.row()
+
     s = _Sheet(wb, "異常統計", [26, 14, 8, 24, 10])
     s.freeze("A2")
     s.head("電錶", "編號", "指標", "異常類型", "區間數")

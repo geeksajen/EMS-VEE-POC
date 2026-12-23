@@ -112,6 +112,23 @@ class BalanceNote(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
+class BillingContract(Base):
+    """Taipower contract behind a main meter, see billing.bill.Contract."""
+
+    __tablename__ = "billing_contracts"
+
+    meter_id: Mapped[str] = mapped_column(String(64), ForeignKey("meters.meter_id"), primary_key=True)
+    plan: Mapped[str] = mapped_column(String(8))
+    regular_kw: Mapped[float] = mapped_column(Float)
+    semi_kw: Mapped[float] = mapped_column(Float, default=0.0)
+    sat_kw: Mapped[float] = mapped_column(Float, default=0.0)
+    offpeak_kw: Mapped[float] = mapped_column(Float, default=0.0)
+    power_factor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    coefficient: Mapped[float] = mapped_column(Float, default=1.0)
+    updated_by: Mapped[str] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
 class CalendarDay(Base):
     """Local days that differ from Mon-Fri working, Sat-Sun off. Survives a data reset."""
 
@@ -328,7 +345,7 @@ class SecurityLog(Base):
 VEE_TABLES = [
     Meter.__table__, TelemetryRaw.__table__, TelemetryEffective.__table__, TelemetryAuditLog.__table__,
     DataImport.__table__, BackfillConflict.__table__, MonthClosing.__table__, MeterRules.__table__,
-    BalanceNote.__table__,
+    BalanceNote.__table__, BillingContract.__table__,
 ]
 
 

@@ -12,6 +12,7 @@ from .auth.api import router as auth_router
 from .auth.deps import current_user
 from .auth.service import bootstrap_admin
 from .balance import router as balance_router
+from .billing.api import router as billing_router
 from .conflicts import router as conflicts_router
 from .config import INITIAL_ADMIN_PASSWORD
 from .database import SessionLocal, engine
@@ -66,6 +67,7 @@ app.include_router(auth_router)
 app.include_router(router, dependencies=[Depends(current_user)])
 app.include_router(conflicts_router, dependencies=[Depends(current_user)])
 app.include_router(balance_router, dependencies=[Depends(current_user)])
+app.include_router(billing_router, dependencies=[Depends(current_user)])
 app.include_router(reports_router, dependencies=[Depends(current_user)])
 app.include_router(closing_router, dependencies=[Depends(current_user)])
 app.include_router(settings_router, dependencies=[Depends(current_user)])

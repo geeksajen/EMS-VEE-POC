@@ -160,7 +160,60 @@ export interface ReportMonth {
   closing: "SUBMITTED" | "LOCKED" | null;
 }
 
+export type TariffPlan = "HV2" | "HV3";
+
+export interface Contract {
+  plan: TariffPlan;
+  regular_kw: number;
+  /** HV2: outside summer only; HV3: semi-peak contract */
+  semi_kw: number;
+  sat_kw: number;
+  offpeak_kw: number;
+  power_factor: number | null;
+  coefficient: number;
+}
+
+export interface ContractSettings {
+  tariff: string;
+  plans: Record<TariffPlan, string>;
+  meters: { meter_id: string; name: string; contract: Contract | null }[];
+}
+
+export interface Bill {
+  meter_id: string;
+  name: string;
+  plan_label: string;
+  assumed: boolean;
+  regular_kw: number;
+  power_factor_pct: number | null;
+  tariff: string;
+  peak_kw: number;
+  kwh: number;
+  lines: {
+    kind: "BASIC" | "ENERGY" | "OVER";
+    label: string;
+    season: string;
+    /** share of the month's days, for the items per kW */
+    share: number;
+    quantity: number;
+    unit: "kW" | "kWh";
+    rate: number;
+    amount: number;
+  }[];
+  basic: number;
+  energy: number;
+  over: number;
+  power_factor_amount: number;
+  total: number;
+  average: number | null;
+  other_plan: string;
+  other_total: number;
+  notes: string[];
+}
+
 export interface MonthlyReport {
+  /** absent in reports stored before the estimate existed */
+  bills?: Bill[];
   closing: Closing | null;
   closings: Closing[];
   /** what has to be done before the month can be submitted */

@@ -15,6 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..billing.bill import bills
 from ..config import INTERVAL, INTERVALS_PER_DAY, SITE_UTC_OFFSET
 from ..models import BackfillConflict, Meter, TelemetryAuditLog, TelemetryEffective, TelemetryRaw, User, utcnow
 from ..quality import ANOMALY_FLAGS, FLAG_LABELS, AuditAction, ConflictStatus, MetricType, Quality, VeeStatus
@@ -164,6 +165,7 @@ def monthly_report(db: Session, first: date) -> dict:
             for (mid, metric, flag), n in sorted(anomalies.items())
         ],
         "changes": _changes(db, start, end, meters),
+        "bills": bills(db, first, end_day),
     }
 
 

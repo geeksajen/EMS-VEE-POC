@@ -22,6 +22,7 @@ export const EVENT_LABEL: Record<string, string> = {
   DATA_RESET: "重置資料",
   RULES_CHANGED: "變更電錶規則",
   CALENDAR_CHANGED: "變更行事曆",
+  CONTRACT_CHANGED: "變更台電契約",
   MONTH_SUBMITTED: "月結送審",
   MONTH_LOCKED: "月結核准",
   MONTH_REJECTED: "月結退回",

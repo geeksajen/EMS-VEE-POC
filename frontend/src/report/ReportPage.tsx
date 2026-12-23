@@ -4,6 +4,7 @@ import { api } from "../api";
 import { METRIC_SHORT } from "../health/format";
 import { STATUS_LABEL, fmtNum, fmtRange, fmtTime } from "../theme";
 import type { Meter, MonthlyReport, ReportMeter, ReportMonth, User } from "../types";
+import BillPanel from "./BillPanel";
 import ClosingPanel from "./ClosingPanel";
 import DailyChart from "./DailyChart";
 
@@ -131,6 +132,7 @@ export default function ReportPage({ user, dark, meters, reasonLabels, onClosing
           />
 
           <MeterTable report={report} />
+          {report.bills?.map((b) => <BillPanel key={b.meter_id} bill={b} />)}
 
           {charted && (
             <section className="panel print-keep p-4">
