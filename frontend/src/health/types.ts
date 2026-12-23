@@ -1,3 +1,27 @@
+export type MetricKind = "kwh_total" | "kwh_interval" | "kw";
+/** "" = not decided yet */
+export type ColumnUse = "" | "ignore" | "time" | "clock" | "meter" | "metric" | "value" | MetricKind;
+
+export interface ColumnMapping {
+  delimiter: string;
+  first_row: number;
+  columns: { name: string; use: ColumnUse; meter_id: string }[];
+  date_order: "" | "ymd" | "mdy" | "dmy";
+  metrics: Record<string, "" | "ignore" | MetricKind>;
+  stamp: "end" | "start";
+}
+
+export interface Inspection {
+  mapping: ColumnMapping;
+  has_header: boolean;
+  samples: string[][];
+  /** the values of a text column with few different ones */
+  distinct: (string[] | null)[];
+  /** nobody needs to look at the mapping */
+  ready: boolean;
+  remembered: boolean;
+}
+
 export type Grade = "GOOD" | "WARN" | "BAD";
 
 export interface Injection {

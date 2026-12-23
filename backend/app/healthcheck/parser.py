@@ -4,7 +4,8 @@ Readings CSV (long format, one reading per row):
     timestamp, meter_id, metric_type, value
 Header names are matched case-insensitively with common aliases. Timestamps
 may carry an offset (ISO 8601, `Z` allowed); naive ones are read in the site
-time zone given by `tz_offset_minutes`.
+time zone given by `tz_offset_minutes`. Files with other columns are read through
+a mapping, see app.healthcheck.columns.
 
 Meters CSV (optional):
     meter_id, name, max_rated_kw, parent_meter_id, is_main_meter, register_max
@@ -22,6 +23,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 from ..quality import MetricType
+from .columns import Column, ColumnMapping, number, parse_time, rows_of, sniff_delimiter
 
 INTERVAL_MIN = 15
 SNAP_TOLERANCE = timedelta(minutes=2)
@@ -33,13 +35,9 @@ ALIASES = {
     "metric_type": {"metric_type", "metric", "type", "measure", "指標"},
     "value": {"value", "reading", "val", "數值", "讀值"},
 }
-METRIC_ALIASES = {
-    "kwh_import": MetricType.KWH_IMPORT.value,
-    "kwh": MetricType.KWH_IMPORT.value,
-    "energy": MetricType.KWH_IMPORT.value,
-    "kw_demand": MetricType.KW_DEMAND.value,
-    "kw": MetricType.KW_DEMAND.value,
-    "demand": MetricType.KW_DEMAND.value,
+METRIC_KINDS = {
+    "kwh_import": "kwh_total", "kwh": "kwh_total", "energy": "kwh_total",
+    "kw_demand": "kw", "kw": "kw", "demand": "kw",
 }
 
 ISSUE_INFO = {
@@ -55,6 +53,8 @@ ISSUE_INFO = {
     "CLOCK_DRIFT_SNAPPED": ("時間偏移 ≤ 2 分鐘，已對齊格點", "warning"),
     "DUPLICATE_SAME": ("重複資料（數值相同）", "warning"),
     "DUPLICATE_CONFLICT": ("重複資料（數值不同，取最後一筆）", "warning"),
+    "WRONG_STEP_REJECTED": ("電錶的資料不是每 15 分鐘一筆，無法把用電量換算成 kW", "rejected"),
+    "WRONG_STEP": ("電錶的資料不是每 15 分鐘一筆，其他時段會視為缺值", "warning"),
     "BAD_METER_ROW": ("電錶主檔資料列無法解析", "warning"),
 }
 
@@ -115,21 +115,6 @@ def _map_header(header: list[str]) -> dict[str, int]:
     return found
 
 
-def parse_timestamp(s: str, tz: timezone) -> datetime | None:
-    s = s.strip().replace("/", "-")
-    if not s:
-        return None
-    if s.endswith(("Z", "z")):
-        s = s[:-1] + "+00:00"
-    try:
-        dt = datetime.fromisoformat(s)
-    except ValueError:
-        return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=tz)
-    return dt.astimezone(timezone.utc)
-
-
 def snap(dt: datetime) -> tuple[datetime, timedelta]:
     """Nearest 15-min grid point and the offset from it."""
     base = dt.replace(second=0, microsecond=0, minute=0)
@@ -139,73 +124,132 @@ def snap(dt: datetime) -> tuple[datetime, timedelta]:
     return snapped, abs(dt - snapped)
 
 
-def parse_readings(text: str, tz_offset_minutes: int = 480, now: datetime | None = None) -> ParsedReadings:
+def _standard(text: str) -> tuple[ColumnMapping | None, list[str]]:
+    """The mapping of a file with the documented columns, or None and its header."""
+    delimiter = sniff_delimiter(text)
+    header = next(rows_of(text, delimiter), None) or []
+    cols = _map_header(header)
+    if any(c not in cols for c in ALIASES):
+        return None, header
+    use = {cols["timestamp"]: "time", cols["meter_id"]: "meter", cols["metric_type"]: "metric", cols["value"]: "value"}
+    return ColumnMapping(
+        delimiter=delimiter, first_row=1,
+        columns=[Column(name=_norm(h)[:200], use=use.get(i, "ignore")) for i, h in enumerate(header)],
+    ), header
+
+
+def is_standard(mapping: ColumnMapping) -> bool:
+    return len(_map_header([c.name for c in mapping.columns])) == len(ALIASES)
+
+
+def _step_minutes(times: list[datetime]) -> int | None:
+    """The usual distance between readings, in minutes."""
+    ordered = sorted(set(times))
+    gaps = Counter(round((b - a).total_seconds() / 60) for a, b in zip(ordered, ordered[1:]))
+    return gaps.most_common(1)[0][0] if gaps else None
+
+
+def parse_readings(
+    text: str, tz_offset_minutes: int = 480, now: datetime | None = None, mapping: ColumnMapping | None = None
+) -> ParsedReadings:
+    """`mapping` says what the columns are; without it they must have the documented names."""
     tz = timezone(timedelta(minutes=tz_offset_minutes))
     now = now or datetime.now(timezone.utc)
     issues = ImportIssues()
+    if mapping is None:
+        mapping, header = _standard(text)
+        if mapping is None:
+            missing = [c for c in ALIASES if c not in _map_header(header)]
+            issues.add("BAD_HEADER", 1, f"缺少欄位：{', '.join(missing)}；讀到的標題：{', '.join(header)}")
+            return ParsedReadings({}, 0, 0, issues, set())
+
+    time_col, clock_col = mapping.index("time"), mapping.index("clock")
+    meter_col, metric_col = mapping.index("meter"), mapping.index("metric")
+    value_cols = [(i, mapping.columns[i]) for i in mapping.values()]
+    opens = timedelta(minutes=INTERVAL_MIN if mapping.stamp == "start" else 0)
+
     series: dict[tuple[str, str], dict[datetime, float]] = {}
-    seen_rows: dict[tuple[str, str, datetime], float] = {}
-
-    reader = csv.reader(io.StringIO(text))
-    header = next(reader, None)
-    cols = _map_header(header or [])
-    missing = [c for c in ALIASES if c not in cols]
-    if missing:
-        issues.add("BAD_HEADER", 1, f"缺少欄位：{', '.join(missing)}；讀到的標題：{', '.join(header or [])}")
-        return ParsedReadings({}, 0, 0, issues, set())
-
+    raw_times: dict[tuple[str, str], list[datetime]] = {}
+    converted: set[tuple[str, str]] = set()  # series made from the kWh of each interval
+    parsed_times: dict[str, datetime | None] = {}  # the meters of a file share their time stamps
     rows_total = rows_used = 0
     rejected: set = set()
-    for line_no, row in enumerate(reader, start=2):
-        if not row or all(not c.strip() for c in row):
+
+    for line_no, row in enumerate(rows_of(text, mapping.delimiter), start=1):
+        if line_no <= mapping.first_row or all(not c.strip() for c in row):
             continue
-        rows_total += 1
         raw_line = ",".join(row)
-        get = lambda k: row[cols[k]].strip() if cols[k] < len(row) else ""  # noqa: E731
+        get = lambda i: row[i].strip() if i is not None and i < len(row) else ""  # noqa: E731
 
-        meter = get("meter_id")
-        if not meter:
-            issues.add("MISSING_METER_ID", line_no, raw_line)
+        metric_name = get(metric_col)
+        kind_of_row = None
+        if metric_col is not None:
+            kind_of_row = mapping.metrics.get(metric_name) or METRIC_KINDS.get(_norm(metric_name))
+            if kind_of_row == "ignore":
+                continue
+        stamp = f"{get(time_col)} {get(clock_col)}" if clock_col is not None else get(time_col)
+        if stamp not in parsed_times:
+            parsed_times[stamp] = parse_time(stamp, tz, mapping.date_order)
+        ts = parsed_times[stamp]
+        problem = (
+            "MISSING_METER_ID" if meter_col is not None and not get(meter_col)
+            else "UNKNOWN_METRIC" if metric_col is not None and kind_of_row is None
+            else "BAD_TIMESTAMP" if ts is None
+            else None
+        )
+        if problem:
+            rows_total += 1
+            issues.add(problem, line_no, raw_line)
             continue
-        metric = METRIC_ALIASES.get(_norm(get("metric_type")))
-        if metric is None:
-            issues.add("UNKNOWN_METRIC", line_no, raw_line)
-            continue
-        ts = parse_timestamp(get("timestamp"), tz)
-        if ts is None:
-            issues.add("BAD_TIMESTAMP", line_no, raw_line)
-            continue
-        if ts > now:
-            issues.add("FUTURE_TIMESTAMP", line_no, raw_line)
-            continue
-        snapped, offset = snap(ts)
-        if offset > SNAP_TOLERANCE:
-            issues.add("OFF_GRID", line_no, raw_line)
-            rejected.add((meter, metric, snapped))
-            continue
-        val_s = get("value")
-        if not val_s:
-            issues.add("EMPTY_VALUE", line_no, raw_line)
-            rejected.add((meter, metric, snapped))
-            continue
-        try:
-            val = float(val_s.replace(",", ""))
-            if not math.isfinite(val):  # "nan" / "inf" parse as floats but are not readings
-                raise ValueError(val_s)
-        except ValueError:
-            issues.add("NOT_NUMERIC", line_no, raw_line)
-            rejected.add((meter, metric, snapped))
-            continue
-        if offset > timedelta(0):
-            issues.add("CLOCK_DRIFT_SNAPPED", line_no, raw_line)
 
-        key = (meter, metric, snapped)
-        if key in seen_rows:
-            same = abs(seen_rows[key] - val) < 1e-9
-            issues.add("DUPLICATE_SAME" if same else "DUPLICATE_CONFLICT", line_no, raw_line)
-        seen_rows[key] = val
-        series.setdefault((meter, metric), {})[snapped] = val  # last one wins
-        rows_used += 1
+        for i, column in value_cols:
+            rows_total += 1
+            kind = kind_of_row or column.use
+            metric = MetricType.KWH_IMPORT.value if kind == "kwh_total" else MetricType.KW_DEMAND.value
+            meter = get(meter_col) if meter_col is not None else column.meter_id.strip()
+            at = ts if kind == "kwh_total" else ts + opens
+            if at > now:
+                issues.add("FUTURE_TIMESTAMP", line_no, raw_line)
+                continue
+            raw_times.setdefault((meter, metric), []).append(at)
+            snapped, offset = snap(at)
+            key = (meter, metric, snapped)
+            if offset > SNAP_TOLERANCE:
+                issues.add("OFF_GRID", line_no, raw_line)
+                rejected.add(key)
+                continue
+            val_s = get(i)
+            if not val_s:
+                issues.add("EMPTY_VALUE", line_no, raw_line)
+                rejected.add(key)
+                continue
+            val = number(val_s)
+            if val is None or not math.isfinite(val):  # "nan" / "inf" parse as floats but are not readings
+                issues.add("NOT_NUMERIC", line_no, raw_line)
+                rejected.add(key)
+                continue
+            if kind == "kwh_interval":
+                val *= 60 / INTERVAL_MIN  # energy of 15 minutes -> average kW over them
+                converted.add((meter, metric))
+            if offset > timedelta(0):
+                issues.add("CLOCK_DRIFT_SNAPPED", line_no, raw_line)
+            points = series.setdefault((meter, metric), {})
+            if snapped in points:
+                same = abs(points[snapped] - val) < 1e-9
+                issues.add("DUPLICATE_SAME" if same else "DUPLICATE_CONFLICT", line_no, raw_line)
+            points[snapped] = val  # last one wins
+            rows_used += 1
+
+    for key, times in raw_times.items():
+        step = _step_minutes(times)
+        if step is None or abs(step - INTERVAL_MIN) <= 2:
+            continue
+        where = f"{key[0]}：每 {step} 分鐘一筆"
+        if key in converted:  # the conversion to kW only holds for 15 minutes
+            rows_used -= len(series.pop(key))
+            issues.add("WRONG_STEP_REJECTED", None, where)
+        elif key in series:
+            issues.add("WRONG_STEP", None, where)
     return ParsedReadings(series, rows_total, rows_used, issues, rejected)
 
 

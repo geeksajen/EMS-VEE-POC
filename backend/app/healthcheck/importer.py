@@ -23,6 +23,7 @@ from ..models import VEE_TABLES, DataImport, Meter, TelemetryRaw, utcnow
 from ..vee.freeze import frozen_months
 from ..vee.series import load_raw_latest
 from ..vee.validation import judge_raw, validate_imported_series
+from .columns import ColumnMapping
 from .parser import MeterInfo, parse_meters, parse_readings
 
 
@@ -37,8 +38,9 @@ class NothingToImport(Exception):
 def import_readings(
     db: Session, *, run_id: str, source_name: str, actor_id: str, readings: str,
     meters_csv: str | None, tz_offset_minutes: int, replace_demo: bool,
+    mapping: ColumnMapping | None = None,
 ) -> dict:
-    parsed = parse_readings(readings, tz_offset_minutes)
+    parsed = parse_readings(readings, tz_offset_minutes, mapping=mapping)
     if not parsed.series:
         raise NothingToImport("CSV 中沒有可用的讀值")
     master = parse_meters(meters_csv, parsed.issues)

@@ -13,8 +13,10 @@ import {
   eventsCsv,
   seriesCsv,
 } from "./format";
+import ColumnMapper, { ColumnStatus } from "./ColumnMapper";
 import Heatmap from "./Heatmap";
 import ImportPanel from "./ImportPanel";
+import { openQuestions, useReadingsFile } from "./useReadingsFile";
 import { readText } from "../readText";
 import type { Grade, HcRun, HcRunListItem, Injection, SeriesRow } from "./types";
 
@@ -67,7 +69,6 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
   onReview: () => void;
   onConflicts: () => void;
 }) {
-  const [readingsFile, setReadingsFile] = useState<File | null>(null);
   const [metersFile, setMetersFile] = useState<File | null>(null);
   const [tz, setTz] = useState(480);
   const [days, setDays] = useState(30);
@@ -76,6 +77,7 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
   const [run, setRun] = useState<HcRun | null>(null);
   const [history, setHistory] = useState<HcRunListItem[]>([]);
   const [manifest, setManifest] = useState<Injection[] | null>(null);
+  const source = useReadingsFile(() => setError(null));
   const [showFormat, setShowFormat] = useState(false);
 
   const canWrite = role !== "viewer";
@@ -100,14 +102,17 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
 
   const analyzeUpload = () =>
     go("analyze", async () => {
-      if (!readingsFile) throw new Error("請先選擇讀值 CSV");
-      const [readings_csv, meters_csv] = await Promise.all([readText(readingsFile), metersFile ? readText(metersFile) : undefined]);
-      return hcApi.create({
-        source_name: readingsFile.name + (metersFile ? ` + ${metersFile.name}` : ""),
-        readings_csv,
+      if (!source.file || !source.mapping) throw new Error("請先選擇讀值 CSV");
+      const meters_csv = metersFile ? await readText(metersFile) : undefined;
+      const result = await hcApi.create({
+        source_name: source.file.name + (metersFile ? ` + ${metersFile.name}` : ""),
+        readings_csv: source.text,
         meters_csv,
         tz_offset_minutes: tz,
+        mapping: source.mapping,
       });
+      source.setOpen(result.empty);
+      return result;
     });
 
   const toggleManifest = async () => {
@@ -119,6 +124,8 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
     }
   };
 
+  const canAnalyze = !!source.mapping && openQuestions(source.mapping) === 0 && !busy;
+
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)] gap-4 overflow-hidden p-4">
       {/* ---------------- left: sources ---------------- */}
@@ -129,7 +136,9 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
           <div>
             <label className="label" htmlFor="hc-readings">讀值 CSV <span className="text-red-500">*</span></label>
             <input id="hc-readings" type="file" accept=".csv,text/csv" className="block w-full text-xs file:mr-2 file:rounded-md file:border-0 file:bg-slate-100 file:px-2.5 file:py-1.5 file:text-xs file:font-medium dark:file:bg-slate-800 dark:file:text-slate-200"
-              onChange={(e) => setReadingsFile(e.target.files?.[0] ?? null)} />
+              onChange={(e) => source.choose(e.target.files?.[0] ?? null)} />
+            <ColumnStatus source={source} />
+            {source.error && <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">⚠ {source.error}</p>}
           </div>
           <div>
             <label className="label" htmlFor="hc-meters">電錶主檔 CSV（選填）</label>
@@ -143,7 +152,7 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
               {TZ_OPTIONS.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
             </select>
           </div>
-          <button className="btn btn-primary w-full justify-center" disabled={!readingsFile || !!busy} onClick={analyzeUpload}>
+          <button className="btn btn-primary w-full justify-center" disabled={!canAnalyze} onClick={analyzeUpload}>
             {busy === "analyze" ? "分析中…" : "開始體檢"}
           </button>
           <button className="text-xs text-blue-600 hover:underline dark:text-blue-400" onClick={() => setShowFormat((s) => !s)}>
@@ -153,7 +162,8 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
             <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
               <p><b>讀值 CSV</b>：一列一筆讀值。</p>
               <pre className="overflow-x-auto font-mono">timestamp,meter_id,metric_type,value{"\n"}2026-11-20 00:15:00,MAIN-A,kWh_import,3482931.5{"\n"}2026-11-20 00:15:00,MAIN-A,kW_demand,84.2</pre>
-              <p>metric_type：<code>kWh_import</code>（累積電度）或 <code>kW_demand</code>；也接受 kWh、kW。時間可含時區（如 +08:00、Z）。欄名也接受 time / meter / metric / reading。</p>
+              <p>metric_type：<code>kWh_import</code>（累積電度）或 <code>kW_demand</code>；也接受 kWh、kW。時間可含時區（如 +08:00、Z）。</p>
+              <p>欄位和這裡不同也可以：選好檔案後，可以指定每一欄是什麼。</p>
               <p><b>電錶主檔 CSV</b>：</p>
               <pre className="overflow-x-auto font-mono">meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max</pre>
             </div>
@@ -216,7 +226,13 @@ export default function HealthCheckPage({ dark, role, demo, onImported, onReview
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">⚠ {error}</div>
         )}
-        {!run && !busy && <EmptyState canWrite={canWrite} />}
+        {source.open && source.found && source.mapping && (
+          <div className="panel mb-4 space-y-3 p-4">
+            <ColumnMapper found={source.found} mapping={source.mapping} onChange={source.setMapping} />
+            <button className="btn btn-primary" disabled={!canAnalyze} onClick={analyzeUpload}>{busy === "analyze" ? "分析中…" : "開始體檢"}</button>
+          </div>
+        )}
+        {!run && !busy && !source.open && <EmptyState canWrite={canWrite} />}
         {busy && !run && <div className="py-24 text-center text-sm text-slate-400">分析中…</div>}
         {run && (
           <>
@@ -289,7 +305,7 @@ function Report({ run, dark }: { run: HcRun; dark: boolean }) {
       <div className="space-y-4">
         <div className="panel p-6">
           <h2 className="text-base font-semibold">無法分析：沒有可用的讀值</h2>
-          <p className="mt-1 text-sm text-slate-500">請確認 CSV 欄位與格式（見左側「CSV 格式說明」）。</p>
+          <p className="mt-1 text-sm text-slate-500">請看下面的原因，並確認每一欄的用途。</p>
         </div>
         <ImportIssues run={run} />
       </div>
@@ -306,7 +322,7 @@ function Report({ run, dark }: { run: HcRun; dark: boolean }) {
         <div>
           <h2 className="text-base font-semibold">{run.source_name}</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            資料期間 {fmtTime(run.period!.start)} – {fmtTime(run.period!.end)}（{run.period!.days.length} 天）· {run.rows_total.toLocaleString()} 列 · 分析於 {new Date(run.created_at).toLocaleString()}
+            資料期間 {fmtTime(run.period!.start)} – {fmtTime(run.period!.end)}（{run.period!.days.length} 天）· {run.rows_total.toLocaleString()} 筆 · 分析於 {new Date(run.created_at).toLocaleString()}
           </p>
         </div>
         <div className="flex gap-2">
@@ -502,7 +518,7 @@ export function ImportIssues({ run }: { run: HcRun }) {
                     {c.label}
                   </td>
                   <td className="py-1 pr-2 text-xs text-slate-500">{c.severity === "rejected" ? "拒收" : "已處理"}</td>
-                  <td className="py-1 text-right text-xs tabular-nums">{c.count.toLocaleString()} 列</td>
+                  <td className="py-1 text-right text-xs tabular-nums">{c.count.toLocaleString()} 筆</td>
                 </tr>
               ))}
             </tbody>

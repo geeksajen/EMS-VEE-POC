@@ -89,6 +89,19 @@
 
 第 2 到 4 步只有管理員能設定，也可以先略過。CSV 可以是 UTF-8 或 Big5 編碼。
 
+### 欄位對應
+
+![欄位對應：系統先猜每一欄的用途，再由使用者確認](docs/screenshots/17-column-mapping.png)
+
+讀值檔的欄位不必和範例一樣。選好檔案後，系統會依欄名與內容猜每一欄的用途，猜不出來的會標示出來請你選；「開始使用」和「資料體檢」都可以用。匯入過的設定會記住，下次上傳欄位相同的檔案就直接沿用。
+
+- 支援四種排法：每列一筆並註明量測項目、每種讀數一欄、每顆電錶一欄，以及只有一顆電錶的檔案。
+- 日期和時刻可以分成兩欄；接受民國年、上午／下午、24:00，以及月/日/年或日/月/年。日期順序無法判斷時會請你選。
+- 標題列上方可以有說明文字，標題下方可以有單位列；分隔符號可以是逗號、分號或 Tab。
+- 「每 15 分鐘用電量」會乘以 4 換算成平均 kW 再匯入，因此不能和同一顆電錶的 kW 一起匯入；資料不是 15 分鐘一筆時會拒收。
+- kW 與用電量的時間如果標示的是區間開始，可以選「開始」，系統會往後移 15 分鐘。
+- 尚未支援：直接上傳 Excel 檔（請先另存成 CSV）、kWh 與 kW 以外的單位，以及電錶主檔的欄位對應（可以改在「設定電錶」填寫）。
+
 ## 資料體檢（Health Check）
 
 頂部切換到「資料體檢」分頁：上傳從 EMS 匯出的讀值 CSV（可附電錶主檔），系統用同一套 VEE 驗證規則做**唯讀診斷**。看完結果後，可以再按「匯入 VEE」把同一份資料放進覆核後台。
@@ -120,7 +133,7 @@
 
 **沒有資料可以先用模擬資料**：左側可直接「一鍵產生並體檢」，或下載模擬 CSV 後走一次上傳流程。模擬資料含 10 顆電錶，其中 8 顆各埋一種問題（溢位、換表、CT 倍率錯誤、凍結值、長期斷線、單位錯誤、重複與時間偏移、格式錯誤），附「答案卷」可對照。
 
-**讀值 CSV 格式**（欄名不分大小寫，也接受 time / meter / metric / reading）：
+**讀值 CSV 格式**（欄位不同時，可以用[欄位對應](#欄位對應)指定；欄名不分大小寫，也接受 time / meter / metric / reading）：
 ```csv
 timestamp,meter_id,metric_type,value
 2026-11-20 00:15:00,MAIN-A,kWh_import,3482931.5
@@ -414,6 +427,7 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | POST | `/api/closings/{closing_id}/{approve\|reject\|withdraw\|reopen}` | 核准、退回、撤回、解鎖 |
 | GET | `/api/export/telemetry.csv?start=&end=&meter_id=&metric_type=` | 匯出整理後的資料（日期含起訖日） |
 | GET | `/api/workspace` | 目前是模擬資料或匯入資料，以及匯入紀錄 |
+| POST | `/api/healthcheck/inspect` | 讀出 CSV 的欄位並猜測用途；欄位和之前匯入的相同時，沿用當時的設定 |
 | POST | `/api/healthcheck/runs/{run_id}/import` | 把體檢過的 CSV 匯入 VEE 並驗證；目前是模擬資料時需帶 `replace_demo: true` |
 | POST | `/api/admin/reset?auto_estimate=false&force=false` | 清空並重新產生 Mock 資料 + 驗證；有匯入資料時需帶 `force=true` |
 

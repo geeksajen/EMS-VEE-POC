@@ -14,8 +14,9 @@ from ..database import get_db
 from ..models import DataImport, HealthCheckRun, HealthCheckSource, MeterRules, User, utcnow
 from ..vee.rules import overrides
 from .analyze import analyze
+from .columns import ColumnMapping, inspect_csv, mapping_problem, reuse
 from .importer import DemoDataPresent, NothingToImport, import_readings
-from .parser import parse_meters, parse_readings
+from .parser import is_standard, parse_meters, parse_readings
 from .sample import generate
 
 router = APIRouter(prefix="/api/healthcheck", tags=["healthcheck"])
@@ -28,15 +29,46 @@ class RunRequest(BaseModel):
     readings_csv: str = Field(..., max_length=MAX_CSV_CHARS)
     meters_csv: str | None = Field(None, max_length=5_000_000)
     tz_offset_minutes: int = Field(480, ge=-720, le=840)
+    mapping: ColumnMapping | None = Field(None, description="what the columns are; omit for the documented names")
 
 
-def _run(db: Session, source: str, readings: str, meters_csv: str | None, tz: int, extra: dict | None = None) -> dict:
-    parsed = parse_readings(readings, tz)
+class InspectRequest(BaseModel):
+    readings_csv: str = Field(..., max_length=MAX_CSV_CHARS)
+
+
+@router.post("/inspect", dependencies=[Depends(require_operator)])
+def inspect(req: InspectRequest, db: Session = Depends(get_db)):
+    """Propose what each column of a file is. `ready` means nobody needs to look at it:
+    the documented columns, or the columns of an earlier import."""
+    found = inspect_csv(req.readings_csv)
+    if found is None:
+        raise HTTPException(422, "找不到讀值：沒有任何一列同時有日期和數字。請確認選對檔案；Excel 檔請先另存成 CSV")
+    guess: ColumnMapping = found["mapping"]
+    ready = is_standard(guess) and not mapping_problem(guess) and "kwh_interval" not in guess.metrics.values()
+    remembered = False
+    if found["has_header"] and not ready:
+        # only the parameters: the results of a health check are large
+        earlier = db.scalars(
+            select(HealthCheckRun.params).join(DataImport, DataImport.run_id == HealthCheckRun.run_id)
+            .order_by(DataImport.created_at.desc()).limit(50)
+        )
+        for params in earlier:
+            if params.get("mapping") and (same := reuse(guess, ColumnMapping(**params["mapping"]))):
+                guess, remembered, ready = same, True, mapping_problem(same) is None
+                break
+    return {**found, "mapping": guess, "ready": ready, "remembered": remembered}
+
+
+def _run(db: Session, source: str, readings: str, meters_csv: str | None, tz: int, extra: dict | None = None,
+         mapping: ColumnMapping | None = None) -> dict:
+    parsed = parse_readings(readings, tz, mapping=mapping)
     meters = parse_meters(meters_csv, parsed.issues)
     known = {r.meter_id: overrides(r) for r in db.scalars(select(MeterRules))}
     result = analyze(parsed, meters, tz, known)
     run_id = str(uuid.uuid4())
     params = {"tz_offset_minutes": tz, "has_meters_csv": bool(meters_csv and meters_csv.strip()), **(extra or {})}
+    if mapping:
+        params["mapping"] = mapping.model_dump()
     run = HealthCheckRun(
         run_id=run_id, created_at=utcnow(), source_name=source, params=params,
         summary=result.get("summary", {}), result=result,
@@ -65,7 +97,9 @@ def _full(db: Session, run: HealthCheckRun) -> dict:
 
 @router.post("/runs", dependencies=[Depends(require_operator)])
 def create_run(req: RunRequest, db: Session = Depends(get_db)):
-    return _run(db, req.source_name, req.readings_csv, req.meters_csv, req.tz_offset_minutes)
+    if req.mapping and (problem := mapping_problem(req.mapping)):
+        raise HTTPException(422, problem)
+    return _run(db, req.source_name, req.readings_csv, req.meters_csv, req.tz_offset_minutes, mapping=req.mapping)
 
 
 @router.post("/runs/sample", dependencies=[Depends(require_operator)])
@@ -111,6 +145,7 @@ def import_run(
             readings=gzip.decompress(source.readings_gz).decode("utf-8"),
             meters_csv=gzip.decompress(source.meters_gz).decode("utf-8") if source.meters_gz else None,
             tz_offset_minutes=run.params["tz_offset_minutes"], replace_demo=req.replace_demo,
+            mapping=ColumnMapping(**run.params["mapping"]) if run.params.get("mapping") else None,
         )
     except DemoDataPresent as e:
         raise HTTPException(409, str(e)) from e
