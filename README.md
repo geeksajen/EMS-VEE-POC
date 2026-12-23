@@ -211,7 +211,7 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 
 「月報與匯出」分頁用整理後的資料計算每個月的用電量，三種角色都可以使用。
 
-- 月報可下載 Excel（摘要、每日用電、異常統計、人工處理四張工作表），或用瀏覽器列印／存成 PDF。
+- 月報可下載 Excel（摘要、每日用電、異常統計、人工處理，有電費試算時再加一張），或用瀏覽器列印／存成 PDF。
 - 用電量分成實測、推估、人工編輯三種來源。未處理的異常**不計入**，並列出區間數。
 - 月份尚未結束、有電錶的資料沒有涵蓋整個月、有未處理的異常或待比對的補傳資料時，月報會標示「暫定」和原因。
 - 「與讀數差異」用原始電表讀數的首尾差核對。換表、電度倒退、讀數異常跳升（例如單位改變）或邊界剛好缺讀數時無法核對，會寫明原因。
@@ -265,8 +265,8 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 | 角色 | 可以做的事 |
 |---|---|
 | 檢視 `viewer` | 看資料、異常、體檢結果與稽核紀錄 |
-| 操作 `operator` | 另外可以體檢、匯入、驗證、推估與編輯 |
-| 管理員 `admin` | 另外可以管理使用者、修改設定、刪除體檢紀錄、重置資料 |
+| 操作 `operator` | 另外可以體檢、匯入、驗證、推估、編輯、補傳比對、處理總分錶不平衡，以及月結送審與核准 |
+| 管理員 `admin` | 另外可以管理使用者、修改設定、解鎖月結、刪除體檢紀錄、重置資料 |
 
 - 管理員在「使用者」分頁新增帳號，系統產生一次性密碼，本人第一次登入必須更換。
 - 帳號只能停用、不能刪除，避免同一個帳號名稱日後換人使用，讓稽核紀錄失真。停用或重設密碼會立刻登出對方。
@@ -286,37 +286,60 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 
 POC 的後台介面與網站共用同一套視覺：Sofia Sans Condensed + Instrument Sans 字體、暖白 / 墨黑 / 深咖啡黑底色、朱紅 `#ff4a1c` 品牌色。圖表的資料狀態色（藍 / 橘 / 紫 / 紅）維持不變。
 
+## 技術 Wiki
+
+[GitHub Wiki](https://github.com/geeksajen/EMS-VEE-POC/wiki) 說明資料清洗的原理與程式架構，原始檔在 [wiki/](wiki/Home.md)。Wiki 不會自動更新：修改 `wiki/` 後，要依 [wiki/Home.md](wiki/Home.md#如何發布到-github-wiki) 最後一節發布。
+
 ## 專案結構
 
 ```
 ems-vee-poc/
-├── backend/                      FastAPI + SQLAlchemy + SQLite
+├── backend/                      FastAPI + SQLAlchemy（開發用 SQLite，部署用 PostgreSQL）
 │   ├── requirements.txt
 │   ├── seed_data.py              Mock 資料產生器（3 顆電錶 × 7 天 × 15 分鐘 + 埋入異常）
-│   ├── schema_postgres.sql       同一套 Schema 的 PostgreSQL / TimescaleDB 版本（參考）
+│   ├── manage_users.py           列出帳號、重設密碼
+│   ├── schema_postgres.sql       核心資料表的 TimescaleDB 設計參考（不會被執行）
+│   ├── migrations/               資料庫結構的升級檔（Alembic）
 │   ├── app/
-│   │   ├── main.py               FastAPI 入口（首次啟動自動 seed + 驗證）
-│   │   ├── api.py                REST API
+│   │   ├── main.py               FastAPI 入口（升級資料庫、首次啟動自動 seed + 驗證）
+│   │   ├── api.py                覆核後台的 REST API
 │   │   ├── models.py             資料表 + 不可變 trigger
+│   │   ├── migrate.py            啟動時升級資料庫結構
 │   │   ├── quality.py            quality_code bitmask、狀態、reason codes
-│   │   ├── config.py             VEE 規則參數
+│   │   ├── config.py             VEE 規則的預設值與環境變數
 │   │   ├── settings.py           各電錶規則與假日行事曆
+│   │   ├── setup.py              首次設定引導、電錶主檔
+│   │   ├── conflicts.py          補傳比對
+│   │   ├── balance.py            總分錶平衡的 API
+│   │   ├── auth/                 登入、角色與使用者管理
+│   │   ├── healthcheck/          欄位對應、Excel、資料體檢、匯入
 │   │   ├── automation/           監看匯入資料夾、通知與寄信
-│   │   ├── reports/              月報、Excel 與 CSV 匯出
+│   │   ├── reports/              月報、月結、Excel 與 CSV 匯出
+│   │   ├── billing/              台電契約與電費試算
 │   │   └── vee/
 │   │       ├── series.py         時間網格、kWh 累積值 → 區間電量
-│   │       ├── validation.py     V：缺值 / 負差分 / 尖峰 / 凍結 / 超額定
+│   │       ├── rules.py          各電錶門檻（預設值 + 個別設定）
+│   │       ├── day_types.py      上班日與放假日
+│   │       ├── validation.py     V：缺值 / 負差分 / 尖峰 / 凍結 / 超額定，以及補傳與規則變更後的重新驗證
 │   │       ├── estimation.py     E：線性內插、同類日平均
 │   │       ├── allocation.py     E：斷線期間依電錶總量分攤
 │   │       ├── editing.py        E：核准原始值、重新推估、手動覆寫 / 係數
-│   │       ├── ledger.py         唯一寫入 golden record 的路徑（版本 +1、寫稽核）
+│   │       ├── balance.py        總分錶平衡
+│   │       ├── freeze.py         擋下對已月結月份的修改
+│   │       ├── ledger.py         唯一修改 golden record 的路徑（版本 +1、寫稽核）
 │   │       └── reporting.py      KPI、異常佇列
-│   ├── tests/                    VEE、體檢與匯入測試
-│   └── data/ems_vee.db           SQLite 檔（自動產生）
-└── frontend/                     React + TypeScript + Vite + Tailwind v4 + ECharts
-    └── src/
-        ├── App.tsx
-        └── components/           KpiBar, ExceptionQueue, TimeSeriesChart, EditToolbar, EditDialog, AuditDrawer
+│   ├── tests/                    自動測試
+│   └── data/                     SQLite 檔與預設匯入資料夾（自動產生）
+├── frontend/                     React + TypeScript + Vite + Tailwind v4 + ECharts
+│   └── src/
+│       ├── App.tsx               分頁與 VEE 覆核
+│       ├── components/           異常佇列、時序圖、編輯、稽核、總分錶平衡、補傳比對
+│       └── setup/ health/ report/ settings/ auth/   其他分頁
+├── website/                      官方網站與使用手冊
+├── wiki/                         技術 Wiki 的原始檔
+├── docs/screenshots/             README 的截圖
+├── deploy/                       部署、備份與還原
+└── compose.yaml                  整套服務的 Docker Compose 設定
 ```
 
 ## 本機啟動
@@ -368,13 +391,13 @@ EMS_TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost/ems_test python -
 
 ```powershell
 # (backend/) 資料庫需先升級到最新版（啟動一次後端即可）
-alembic revision --autogenerate --rev-id 0002 -m "說明"
+alembic revision --autogenerate --rev-id 0009 -m "說明"   # 用下一個編號
 ```
 
 產生的檔案在 `backend/migrations/versions/`，請檢查內容後一起提交；已經發佈的升級檔不要再修改。忘記加的話，`tests/test_migrations.py` 會失敗。沒有降版功能，要退回請還原備份。
 
 ## 建議試用流程
-1. 開啟後頂部 KPI 顯示 **7 件待處理異常**、完整率 98.71%。
+1. 登入後會先打開「開始使用」；要先用模擬資料試用，請切到「VEE 覆核」。頂部 KPI 顯示 **7 件待處理異常**、完整率 98.71%。
 2. 左側佇列點「凍結值」事件 → 圖表聚焦前後 24 小時並自動選取該區間 → 底部按「套用同類日平均」→ 填寫 reason / 備註送出。
 3. 點 HVAC「超過額定」事件 → 「核准原始值」，reason 選 `INRUSH_EVENT`（真實湧流），狀態回到 `RAW_VALID`。
 4. 開「框選」在圖上拖曳任意區間 →「手動修改數值」→ 乘上係數 0.8（CT 倍率修正）。
@@ -386,15 +409,21 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 ### 資料表
 | 表 | 性質 | 說明 |
 |---|---|---|
-| `telemetry_raw` | **唯寫不可變** | 原樣保存收到的讀值（kWh 為累積電度暫存器）。SQLite `BEFORE UPDATE/DELETE` trigger 擋下任何修改；重送資料以新的 `ingested_at` 追加，最新一筆生效。 |
+| `telemetry_raw` | **唯寫不可變** | 原樣保存收到的讀值（kWh 為累積電度暫存器）。SQLite 與 PostgreSQL 都以 trigger 擋下任何修改；重送資料以新的 `ingested_at` 追加，最新一筆生效。 |
 | `telemetry_effective` | Golden Record | 每個 (電錶, 指標, 15 分鐘) 恰好一列，**包含沒收到資料的區間**。`FAILED_UNRESOLVED` 時 `value = NULL`，可疑值絕不冒充可用資料。每次變更 `version + 1`。 |
 | `telemetry_audit_log` | **唯寫不可變** | 每一次對 effective 的變更寫一列（舊值/新值/舊狀態/新狀態/reason/comment/actor/version），同一次操作共用 `batch_id`。 |
 | `backfill_conflicts` | 待決定事項 | 補傳資料與現有值不一致的區間，以及最後的決定、決定的人與原因。 |
-| `data_imports` | 匯入紀錄 | 每次 CSV 匯入一列：來源、操作人員、結果統計。沒有任何紀錄時代表目前是模擬資料。 |
+| `data_imports` | 匯入紀錄 | 每次匯入一列：來源、操作人員、結果統計。沒有任何紀錄時代表目前是模擬資料。 |
 | `automation_settings`、`auto_import_files`、`alerts` | 自動匯入 | 設定、處理過的檔案，以及要通知的狀況與寄出時間。重置資料不會清除。 |
+| `month_closings` | 月結紀錄 | 每次送審一列，含當時的月報、版本、送審與核准的人。 |
+| `balance_notes` | 總分錶平衡 | 人員對不平衡的說明或新基準，只能撤銷、不能刪除。 |
+| `billing_contracts`、`meter_rules`、`calendar_days` | 設定 | 台電契約、各電錶的規則、假日行事曆。重置資料不會清除行事曆。 |
+| `healthcheck_runs`、`healthcheck_sources` | 體檢 | 體檢結果與壓縮保存的上傳檔案。重置資料不會清除。 |
+| `users`、`auth_sessions`、`security_log` | 帳號 | 帳號、登入狀態，以及**唯寫不可變**的安全紀錄。 |
+| `setup_skips` | 設定引導 | 略過的步驟。 |
 | `meters` | 主檔 | `max_rated_kw`（可為空，代表額定未知）、`is_main_meter`、`parent_meter_id`、`ct_ratio`。 |
 
-所有時間以 UTC 儲存；負載曲線與平日/假日判斷用站點當地時間（+08:00）。主鍵以 `time` 為首、便於轉成 TimescaleDB hypertable——見 [backend/schema_postgres.sql](backend/schema_postgres.sql)。
+所有時間以 UTC 儲存；負載曲線與平日/假日判斷用站點當地時間（+08:00）。主鍵以 `time` 為首、便於日後轉成 TimescaleDB hypertable，設計參考見 [backend/schema_postgres.sql](backend/schema_postgres.sql)。
 
 ### kWh 的處理（ETL 正規化）
 電錶回報的是**累積電度**；ETL 在 effective 表中存的是**區間電量**（kWh / 15 min = 本次讀值 − 上一筆讀值），因為推估與計費都需要區間量。原始累積值仍完整保留在 raw 表，圖表 tooltip 會同時顯示。這也讓斷線恢復的「脈衝尖峰」自然出現：恢復後第一筆差分包含整段斷線期間累積的電量。
@@ -419,12 +448,12 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | MISSING | 預期區間沒有讀值 |
 | NEGATIVE_DELTA | kWh 區間差分 < 0（換表 / 歸零） |
 | OUT_OF_RANGE | kW > `max_rated_kw` 或 < 0；kWh 區間量 > 額定 × 0.25h × 1.05 |
-| FLATLINE | 連續 ≥ 8 筆（2h）完全相同的非零 kW |
+| FLATLINE | 連續 ≥ 8 筆（2h）完全相同的非零 kW，或 kWh 連續 8 筆都沒有增加 |
 | SPIKE | 斷線後第一筆：kW > 2.5 × 斷線前 8 筆中位數；kWh 一律標記（差分跨越多個區間） |
 | 斷線分攤 | kWh 斷線且前後讀數差可信 → 把讀數差分到各區間，形狀依下列推估方式 |
 | 推估方式 | 連續 ≤ 4 筆（1h）且前後有可用值 → 線性內插；否則 → 同類日（上班日/放假日，依行事曆）同時段平均，最多 5 天，只取 RAW_VALID/EDITED 當參考（不拿推估值推估） |
 
-驗證是**增量且冪等**的：只為還沒有 effective 列的區間建立資料，重跑不會覆蓋人工編輯。
+驗證是**增量且冪等**的：只為還沒有 effective 列的區間建立資料，重跑不會覆蓋人工編輯。既有區間只在匯入補傳資料或修改電錶規則時重新判斷，同樣不會覆蓋人工決定。
 
 ### 埋入的異常（seed_data.py）
 | 電錶 | 指標 | 異常 | 長度 |
@@ -433,17 +462,23 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | MTR-MAIN-01 | kW + kWh | 通訊中斷 2h + 恢復尖峰（kW × 4） | 9 |
 | MTR-LIGHT-03 | kW | 凍結值 6h（非零） | 24 |
 | MTR-HVAC-02 | kW | 超過額定 250 kW | 4 |
-| MTR-LIGHT-03 | kW + kWh | 短暫斷線 30 分（線性內插案例） | 2 / 3 |
+| MTR-LIGHT-03 | kW + kWh | 短暫斷線 30 分（kW 用線性內插，kWh 依電錶總量分攤） | 2 / 3 |
 
 ## API 一覽
 | Method | Path | 說明 |
 |---|---|---|
 | POST | `/api/auth/login`、`/api/auth/logout`、`/api/auth/password` | 登入、登出、變更密碼 |
+| GET | `/api/health` | 服務是否正常（唯一不需登入的查詢） |
 | GET | `/api/auth/me` | 目前登入的帳號 |
 | GET / POST / PATCH | `/api/users`、`/api/users/{username}` | 使用者管理（管理員） |
 | POST | `/api/users/{username}/password` | 重設密碼（管理員） |
 | GET | `/api/security-log` | 帳號活動紀錄（管理員） |
-| GET | `/api/meters` | 電錶清單 |
+| GET / PUT | `/api/meters` | 電錶清單／一次儲存多顆電錶的名稱、上層與額定 kW（管理員） |
+| GET | `/api/setup` | 首次設定引導：每一步是否完成、還缺什麼 |
+| POST / DELETE | `/api/setup/{step}/skip` | 略過步驟、取消略過（管理員） |
+| GET / PUT / DELETE | `/api/contracts`、`/api/contracts/{meter_id}` | 各總錶的台電契約（修改限管理員） |
+| GET | `/api/balance` | 每日總分錶平衡與待確認事件 |
+| POST | `/api/balance/notes`、`/api/balance/notes/{note_id}/revoke` | 說明原因或改用新基準、撤銷 |
 | GET | `/api/meta` | 狀態、reason codes、quality flags、規則參數 |
 | GET | `/api/kpi?meter_id=` | 完整率 / 推估佔比 / 未解決數 |
 | GET | `/api/exceptions?meter_id=&metric_type=&anomaly=&status=` | 異常事件（連續區間合併） |
@@ -469,6 +504,10 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | POST | `/api/automation/test-mail` | 寄測試信給設定的收件人（管理員） |
 | POST | `/api/healthcheck/excel?sheet=` | 把 Excel 檔的一個工作表轉成 CSV 文字，不保存；沒指定時選第一個有讀值的工作表 |
 | POST | `/api/healthcheck/inspect` | 讀出 CSV 的欄位並猜測用途；欄位和之前匯入的相同時，沿用當時的設定 |
+| GET / POST | `/api/healthcheck/runs` | 體檢歷史／上傳並體檢 |
+| POST | `/api/healthcheck/runs/sample` | 產生模擬資料並體檢 |
+| GET / DELETE | `/api/healthcheck/runs/{run_id}` | 體檢結果／刪除（管理員） |
+| GET | `/api/healthcheck/sample/readings.csv`、`…/meters.csv`、`…/manifest` | 下載模擬 CSV 與答案卷 |
 | POST | `/api/healthcheck/runs/{run_id}/import` | 把體檢過的 CSV 匯入 VEE 並驗證；目前是模擬資料時需帶 `replace_demo: true` |
 | POST | `/api/admin/reset?auto_estimate=false&force=false` | 清空並重新產生 Mock 資料 + 驗證；有匯入資料時需帶 `force=true` |
 
@@ -488,6 +527,6 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 - 沒有「忘記密碼」信件或單一登入。
 - 登入失敗次數記在單一程序的記憶體中，多程序部署時各自計算。
 - 斷線分攤只處理 kWh，不會同步調整同時段推估的 kW。
-- 「執行驗證」只處理新區間；已存在的區間只有在匯入涵蓋該電錶的資料時才會重新驗證。
+- 「執行驗證」只處理新區間；已存在的區間只有在匯入涵蓋該電錶的資料，或修改該電錶的規則時才會重新驗證。
 - 平日/假日判斷固定使用 UTC+8，匯入其他時區的資料時會提出警告。
 - 規則變更不會記錄生效日期，一律套用到整段未鎖定的資料。

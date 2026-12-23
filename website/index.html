@@ -217,9 +217,9 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;f
     </div>
     <div class="meter">
       <div class="row"><span data-t="m1">實測電量</span><div class="track"><div class="fill" style="width:92%"></div></div></div>
-      <div class="row"><span data-t="m2">推估電量（已核定）</span><div class="track"><div class="fill est" style="width:6%"></div></div></div>
+      <div class="row"><span data-t="m2">推估電量</span><div class="track"><div class="fill est" style="width:6%"></div></div></div>
       <div class="row"><span data-t="m3">資料缺口（不補）</span><div class="track"><div class="fill no" style="width:2%"></div></div></div>
-      <p class="note" data-t="mn">示意：單一報告期的電量組成。推估佔比 ≤ 5% 正常報告，5–15% 加註，超過 15% 不作績效判定。</p>
+      <p class="note" data-t="mn">示意：單一報告期的電量組成。推估佔比 ≤ 5% 正常報告，5–15% 加註，超過 15% 不作績效判定。平台目前提供實測與推估佔比，尚未計算 EnB／EnPI。</p>
     </div>
   </div>
 </section>
@@ -280,8 +280,8 @@ tw: {
   xh:"我們堅持的四件事",
   eh:"為 ISO 50001 能源績效而設計",
   ep:"推估值不該替基線「美化」成績。推估比例過高的日子不納入能源基線（EnB）訓練，每期能源績效指標（EnPI）都標示推估電量佔比與可信度。",
-  m1:"實測電量",m2:"推估電量（已核定）",m3:"資料缺口（不補）",
-  mn:"示意：單一報告期的電量組成。推估佔比 ≤ 5% 正常報告，5–15% 加註，超過 15% 不作績效判定。",
+  m1:"實測電量",m2:"推估電量",m3:"資料缺口（不補）",
+  mn:"示意：單一報告期的電量組成。推估佔比 ≤ 5% 正常報告，5–15% 加註，超過 15% 不作績效判定。平台目前提供實測與推估佔比，尚未計算 EnB／EnPI。",
   ch:"先從一次資料體檢開始",
   cp:"寄一段 15 分鐘讀值的匯出檔，或先聊聊你們的系統。我們會回覆建議的體檢範圍與所需資料。",
   cc:"複製信箱",cc2:"已複製",cc3:"請手動複製",
@@ -306,7 +306,7 @@ tw: {
   prs:[
     ["原始資料永不修改","收到什麼就保存什麼，清洗結果另存一層。"],
     ["每次變更都可追溯","誰、何時、從什麼值改成什麼值、為什麼。"],
-    ["推估不等於核定","推估值在核定前不進入計費與對外報告。"],
+    ["推估不等於核定","推估、人工編輯與實測分開列出，月報要由另一人核准才定稿。"],
     ["總量優先於形狀","能從累積讀數確定的總用電量，清洗後不會改變。"]]
 },
 cn: {
@@ -344,8 +344,8 @@ cn: {
   xh:"我们坚持的四件事",
   eh:"为 ISO 50001 能源绩效而设计",
   ep:"估算值不应替基线“美化”成绩。估算比例过高的日子不纳入能源基线（EnB）训练，每期能源绩效参数（EnPI）都标示估算电量占比与可信度。",
-  m1:"实测电量",m2:"估算电量（已核定）",m3:"数据缺口（不补）",
-  mn:"示意：单一报告期的电量构成。估算占比 ≤ 5% 正常报告，5–15% 加注，超过 15% 不作绩效判定。",
+  m1:"实测电量",m2:"估算电量",m3:"数据缺口（不补）",
+  mn:"示意：单一报告期的电量构成。估算占比 ≤ 5% 正常报告，5–15% 加注，超过 15% 不作绩效判定。平台目前提供实测与估算占比，尚未计算 EnB／EnPI。",
   ch:"先从一次数据体检开始",
   cp:"发送一段 15 分钟读数的导出文件，或先聊聊你们的系统。我们会回复建议的体检范围与所需数据。",
   cc:"复制邮箱",cc2:"已复制",cc3:"请手动复制",
@@ -370,7 +370,7 @@ cn: {
   prs:[
     ["原始数据永不修改","收到什么就保存什么，清洗结果另存一层。"],
     ["每次变更都可追溯","谁、何时、从什么值改成什么值、为什么。"],
-    ["估算不等于核定","估算值在核定前不进入计费与对外报告。"],
+    ["估算不等于核定","估算、人工编辑与实测分开列出，月报要由另一人核准才定稿。"],
     ["总量优先于曲线","能从累计读数确定的总用电量，清洗后不会改变。"]]
 },
 en: {
@@ -408,8 +408,8 @@ en: {
   xh:"Four things we never compromise on",
   eh:"Built for ISO 50001 energy performance",
   ep:"Estimates must never flatter a baseline. Days with too much estimated data are kept out of energy baseline (EnB) training, and every EnPI period reports its estimated share and confidence.",
-  m1:"Measured energy",m2:"Estimated (approved)",m3:"Data gap (not filled)",
-  mn:"Illustration: energy make-up of one reporting period. Up to 5% estimated reports normally, 5–15% is flagged, above 15% is not used to judge performance.",
+  m1:"Measured energy",m2:"Estimated",m3:"Data gap (not filled)",
+  mn:"Illustration: energy make-up of one reporting period. Up to 5% estimated reports normally, 5–15% is flagged, above 15% is not used to judge performance. The platform currently reports measured and estimated shares; it does not calculate EnB or EnPI yet.",
   ch:"Start with one data health check",
   cp:"Send us an export of 15-minute readings, or just tell us about your system. We will reply with a suggested scope and the data we need.",
   cc:"Copy email",cc2:"Copied",cc3:"Copy it manually",
@@ -434,7 +434,7 @@ en: {
   prs:[
     ["Raw data is never changed","What arrives is kept as it arrived; cleaned values live in their own layer."],
     ["Every change is traceable","Who, when, from which value to which, and why."],
-    ["Estimated is not approved","Estimates stay out of billing and external reports until approved."],
+    ["Estimated is not measured","Estimates and manual edits are listed separately from measured data, and a second person must approve each monthly report."],
     ["Totals before shapes","Energy totals fixed by register readings never change during cleaning."]]
 }};
 
