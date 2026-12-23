@@ -113,6 +113,29 @@
 - 有密碼保護的檔案要先移除密碼。副檔名是 `.xls`、內容其實是網頁的檔案，要先用 Excel 開啟並另存成 `.xlsx`。
 - 往下合併的電錶名稱只有第一列讀得到，其他列會列為「缺少電錶編號」。
 
+## 自動匯入與通知
+
+![自動匯入與通知：資料夾、收件人、最近處理的檔案與通知](docs/screenshots/19-automation.png)
+
+在「設定 → 自動匯入與通知」開啟後，後端每 20 秒檢查一次匯入資料夾。檔案停止變動後才會匯入，成功的移到 `done/`，不能匯入的移到 `failed/`，檔名前面會加上處理時間。
+
+- **資料夾**：預設是 `backend/data/inbox`，用環境變數 `EMS_IMPORT_DIR` 更改（Docker 見 [deploy/README.md](deploy/README.md)）。為了安全，畫面上不能改路徑。`done/` 不會自動清除。
+- **只匯入不需要猜的檔案**：欄位要和文件的格式，或之前手動匯入過的檔案相同，並沿用當時的欄位對應與時區。新的格式請先手動匯入一次；目前還是模擬資料時也不會自動匯入。
+- Excel 檔會匯入所有有讀值的工作表；只要有一張的欄位不認得，整個檔案都不匯入。
+- **會通知的狀況**：檔案無法匯入、自動匯入後出現新異常（含缺值、與原資料不一致、新增電錶）、某顆電錶超過設定時間沒有新資料，以及之後恢復。
+- 同一個狀況只通知一次，期間內的狀況合併成一封。寄信失敗時每 15 分鐘重試，原因會顯示在設定頁；超過 3 天還沒寄出的不再寄。
+- 手動匯入不寄信。總分錶不平衡目前也不會寄信，請看「總分錶平衡」。
+
+**寄信主機**用環境變數設定，修改後要重新啟動後端。沒有設定時只在設定頁留下紀錄。
+
+| 變數 | 說明 |
+|---|---|
+| `EMS_SMTP_HOST` | 寄信主機，例如 `smtp.gmail.com` |
+| `EMS_SMTP_SECURITY` | `starttls`（預設）、`ssl` 或 `none` |
+| `EMS_SMTP_PORT` | 預設依加密方式為 587、465 或 25 |
+| `EMS_SMTP_USER`、`EMS_SMTP_PASSWORD` | 登入帳號密碼；Gmail 要用[應用程式密碼](https://support.google.com/accounts/answer/185833) |
+| `EMS_MAIL_FROM` | 寄件人，沒填就用登入帳號 |
+
 ## 資料體檢（Health Check）
 
 頂部切換到「資料體檢」分頁：上傳從 EMS 匯出的讀值檔（CSV 或 Excel，可附電錶主檔），系統用同一套 VEE 驗證規則做**唯讀診斷**。看完結果後，可以再按「匯入 VEE」把同一份資料放進覆核後台。
@@ -276,6 +299,7 @@ ems-vee-poc/
 │   │   ├── quality.py            quality_code bitmask、狀態、reason codes
 │   │   ├── config.py             VEE 規則參數
 │   │   ├── settings.py           各電錶規則與假日行事曆
+│   │   ├── automation/           監看匯入資料夾、通知與寄信
 │   │   ├── reports/              月報、Excel 與 CSV 匯出
 │   │   └── vee/
 │   │       ├── series.py         時間網格、kWh 累積值 → 區間電量
@@ -365,6 +389,7 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | `telemetry_audit_log` | **唯寫不可變** | 每一次對 effective 的變更寫一列（舊值/新值/舊狀態/新狀態/reason/comment/actor/version），同一次操作共用 `batch_id`。 |
 | `backfill_conflicts` | 待決定事項 | 補傳資料與現有值不一致的區間，以及最後的決定、決定的人與原因。 |
 | `data_imports` | 匯入紀錄 | 每次 CSV 匯入一列：來源、操作人員、結果統計。沒有任何紀錄時代表目前是模擬資料。 |
+| `automation_settings`、`auto_import_files`、`alerts` | 自動匯入 | 設定、處理過的檔案，以及要通知的狀況與寄出時間。重置資料不會清除。 |
 | `meters` | 主檔 | `max_rated_kw`（可為空，代表額定未知）、`is_main_meter`、`parent_meter_id`、`ct_ratio`。 |
 
 所有時間以 UTC 儲存；負載曲線與平日/假日判斷用站點當地時間（+08:00）。主鍵以 `time` 為首、便於轉成 TimescaleDB hypertable——見 [backend/schema_postgres.sql](backend/schema_postgres.sql)。
@@ -438,6 +463,8 @@ alembic revision --autogenerate --rev-id 0002 -m "說明"
 | POST | `/api/closings/{closing_id}/{approve\|reject\|withdraw\|reopen}` | 核准、退回、撤回、解鎖 |
 | GET | `/api/export/telemetry.csv?start=&end=&meter_id=&metric_type=` | 匯出整理後的資料（日期含起訖日） |
 | GET | `/api/workspace` | 目前是模擬資料或匯入資料，以及匯入紀錄 |
+| GET / PUT | `/api/automation` | 自動匯入的狀態與紀錄／修改設定（管理員） |
+| POST | `/api/automation/test-mail` | 寄測試信給設定的收件人（管理員） |
 | POST | `/api/healthcheck/excel?sheet=` | 把 Excel 檔的一個工作表轉成 CSV 文字，不保存；沒指定時選第一個有讀值的工作表 |
 | POST | `/api/healthcheck/inspect` | 讀出 CSV 的欄位並猜測用途；欄位和之前匯入的相同時，沿用當時的設定 |
 | POST | `/api/healthcheck/runs/{run_id}/import` | 把體檢過的 CSV 匯入 VEE 並驗證；目前是模擬資料時需帶 `replace_demo: true` |

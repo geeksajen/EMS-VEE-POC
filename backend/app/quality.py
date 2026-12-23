@@ -107,6 +107,13 @@ class ClosingStatus(str, Enum):
     REOPENED = "REOPENED"    # was locked, then unlocked by an admin
 
 
+class AlertKind(str, Enum):
+    IMPORT_FAILED = "IMPORT_FAILED"  # a file in the watched folder could not be used
+    ANOMALY = "ANOMALY"              # an automatic import brought new exceptions
+    OUTAGE = "OUTAGE"                # a series stopped arriving; open until `ended_at`
+    RECOVERED = "RECOVERED"          # an outage people were told about is over
+
+
 class BalanceDecision(str, Enum):
     EXPLAINED = "EXPLAINED"        # these days are known and understood
     NEW_BASELINE = "NEW_BASELINE"  # the level from this day on is the usual one

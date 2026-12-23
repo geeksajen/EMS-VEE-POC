@@ -22,6 +22,17 @@ INITIAL_ADMIN_PASSWORD = os.getenv("EMS_ADMIN_PASSWORD") or None
 # cookie is never sent over plain HTTP. (Direct HTTPS is detected.)
 COOKIE_SECURE = os.getenv("EMS_COOKIE_SECURE", "") == "1"
 
+# ---- Automatic import and mail -----------------------------------------------
+# New files in this folder are imported, then moved to its done/ or failed/. Set
+# here and not in the application: it decides which files the server touches.
+IMPORT_DIR = Path(os.getenv("EMS_IMPORT_DIR") or DATA_DIR / "inbox")
+SMTP_HOST = os.getenv("EMS_SMTP_HOST", "").strip()
+SMTP_SECURITY = os.getenv("EMS_SMTP_SECURITY", "").strip().lower() or "starttls"  # starttls, ssl or none
+SMTP_PORT = int(os.getenv("EMS_SMTP_PORT") or {"ssl": 465, "none": 25}.get(SMTP_SECURITY, 587))
+SMTP_USER = os.getenv("EMS_SMTP_USER", "").strip()
+SMTP_PASSWORD = os.getenv("EMS_SMTP_PASSWORD", "")
+MAIL_FROM = os.getenv("EMS_MAIL_FROM", "").strip() or SMTP_USER
+
 # ---- Time grid --------------------------------------------------------------
 INTERVAL = timedelta(minutes=15)
 INTERVALS_PER_DAY = 96

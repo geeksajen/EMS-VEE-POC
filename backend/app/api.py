@@ -90,9 +90,11 @@ def list_meters(db: Session = Depends(get_db)):
 @router.get("/workspace")
 def workspace(db: Session = Depends(get_db)):
     """What the VEE tables currently hold: generated demo data or imported data."""
-    imports = list(db.scalars(select(DataImport).order_by(DataImport.created_at.desc())))
+    # the automatic import can add many a day
+    imports = list(db.scalars(select(DataImport).order_by(DataImport.created_at.desc()).limit(50)))
     return {
         "demo": not imports,
+        "import_count": db.scalar(select(func.count()).select_from(DataImport)),
         "open_conflicts": db.scalar(
             select(func.count()).select_from(BackfillConflict).where(BackfillConflict.status == ConflictStatus.OPEN.value)
         ),

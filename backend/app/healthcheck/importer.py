@@ -12,6 +12,7 @@ and of duplicate rows the last one wins.
 """
 from __future__ import annotations
 
+import threading
 import uuid
 from datetime import timedelta
 
@@ -27,6 +28,10 @@ from .columns import ColumnMapping
 from .parser import MeterInfo, parse_meters, parse_readings
 
 
+# an upload and the watched folder must not judge the same series at the same time
+_ONE_AT_A_TIME = threading.Lock()
+
+
 class DemoDataPresent(Exception):
     pass
 
@@ -39,6 +44,14 @@ def import_readings(
     db: Session, *, run_id: str, source_name: str, actor_id: str, readings: str,
     meters_csv: str | None, tz_offset_minutes: int, replace_demo: bool,
     mapping: ColumnMapping | None = None,
+) -> dict:
+    with _ONE_AT_A_TIME:
+        return _import(db, run_id, source_name, actor_id, readings, meters_csv, tz_offset_minutes, replace_demo, mapping)
+
+
+def _import(
+    db: Session, run_id: str, source_name: str, actor_id: str, readings: str,
+    meters_csv: str | None, tz_offset_minutes: int, replace_demo: bool, mapping: ColumnMapping | None,
 ) -> dict:
     parsed = parse_readings(readings, tz_offset_minutes, mapping=mapping)
     if not parsed.series:
@@ -90,6 +103,8 @@ def import_readings(
     result = {
         "meters": len({m for m, _ in parsed.series}), "new_meters": new_meters,
         **stats, "demo_replaced": demo_replaced, "warnings": warnings,
+        "issues": [{"label": c["label"], "count": c["count"]} for c in parsed.issues.as_dict()["counts"]
+                   if c["severity"] == "rejected" or c["code"] == "WRONG_STEP"],
     }
     record = DataImport(
         import_id=import_id, created_at=now, run_id=run_id,

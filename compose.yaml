@@ -26,6 +26,15 @@ services:
     environment:
       EMS_DATABASE_URL: postgresql+psycopg://ems:${POSTGRES_PASSWORD}@db:5432/ems
       EMS_ADMIN_PASSWORD: ${EMS_ADMIN_PASSWORD:-}
+      EMS_IMPORT_DIR: /srv/import
+      EMS_SMTP_HOST: ${EMS_SMTP_HOST:-}
+      EMS_SMTP_PORT: ${EMS_SMTP_PORT:-}
+      EMS_SMTP_SECURITY: ${EMS_SMTP_SECURITY:-}
+      EMS_SMTP_USER: ${EMS_SMTP_USER:-}
+      EMS_SMTP_PASSWORD: ${EMS_SMTP_PASSWORD:-}
+      EMS_MAIL_FROM: ${EMS_MAIL_FROM:-}
+    volumes:
+      - "${IMPORT_DIR:-./import}:/srv/import"   # watched for new files; must be writable for user 10001
 
   web:
     build: ./frontend

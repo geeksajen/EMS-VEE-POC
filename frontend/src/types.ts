@@ -123,12 +123,38 @@ export interface MetersSaved {
   balance: { parent_name: string; children: number; unmetered_pct: number | null; no_data: string[] }[];
 }
 
+export interface AutomationSettings {
+  enabled: boolean;
+  outage_hours: number;
+  /** 0 = after every import */
+  mail_every_hours: number;
+  recipients: string[];
+  site_url: string;
+}
+
+export interface Automation extends Omit<AutomationSettings, "site_url"> {
+  /** the addresses themselves are only sent to admins */
+  recipient_count: number;
+  folder: string;
+  folder_problem: string | null;
+  waiting: string[];
+  ignored: string[];
+  mail_configured: boolean;
+  mail_from: string;
+  mailed_at: string | null;
+  mail_error: string | null;
+  files: { file_id: number; created_at: string; name: string; ok: boolean; message: string }[];
+  alerts: { alert_id: number; created_at: string; kind: "IMPORT_FAILED" | "ANOMALY" | "OUTAGE" | "RECOVERED"; message: string; mailed_at: string | null; ended_at: string | null }[];
+}
+
 export interface Workspace {
   /** true while the VEE tables only hold generated demo data */
   demo: boolean;
   open_conflicts: number;
   /** months waiting for a second person */
   pending_closings: number;
+  import_count: number;
+  /** the latest ones */
   imports: { import_id: string; created_at: string; run_id: string; source_name: string; actor_id: string }[];
 }
 

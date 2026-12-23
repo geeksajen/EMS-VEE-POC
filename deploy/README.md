@@ -29,6 +29,17 @@ docker compose logs api       # 找到 admin 的一次性密碼
 
 不要在沒有 HTTPS 的情況下把 `BIND_ADDRESS` 改成 `0.0.0.0`，否則密碼會以明碼傳送。客戶機房若無法從網際網路連入，需改用客戶提供的憑證（在 `frontend/Caddyfile` 加上 `tls 憑證檔 金鑰檔`）。
 
+## 自動匯入與寄信
+
+```bash
+mkdir -p import && sudo chown 10001 import   # 後端以這個使用者執行，需要能搬移檔案
+```
+
+- 預設監看專案目錄下的 `import/`，可在 `.env` 用 `IMPORT_DIR` 改成別的路徑。放檔案的程式也要有這個資料夾的寫入權限。
+- 寄信主機填在 `.env` 的 `EMS_SMTP_…`，修改後執行 `docker compose up -d`。
+- 最後到「設定 → 自動匯入與通知」開啟，填收件人並寄測試信。
+- `import/` 不在資料庫備份內；`done/` 裡的原始檔需要自行保存或清除。
+
 ## 更新版本
 
 ```bash

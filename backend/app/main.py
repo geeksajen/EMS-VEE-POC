@@ -11,6 +11,8 @@ from .api import public_router, router
 from .auth.api import router as auth_router
 from .auth.deps import current_user
 from .auth.service import bootstrap_admin
+from .automation.api import router as automation_router
+from .automation.watcher import Watcher
 from .balance import router as balance_router
 from .billing.api import router as billing_router
 from .conflicts import router as conflicts_router
@@ -47,7 +49,10 @@ async def lifespan(_: FastAPI):
             v = run_validation(db)
             db.commit()
         log.warning("Empty database – seeded %s raw rows; validation %s", res.raw_rows, v)
+    watcher = Watcher()
+    watcher.start()
     yield
+    watcher.stop()
 
 
 app = FastAPI(
@@ -73,4 +78,5 @@ app.include_router(reports_router, dependencies=[Depends(current_user)])
 app.include_router(closing_router, dependencies=[Depends(current_user)])
 app.include_router(settings_router, dependencies=[Depends(current_user)])
 app.include_router(setup_router, dependencies=[Depends(current_user)])
+app.include_router(automation_router, dependencies=[Depends(current_user)])
 app.include_router(healthcheck_router, dependencies=[Depends(current_user)])

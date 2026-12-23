@@ -24,6 +24,7 @@ export const EVENT_LABEL: Record<string, string> = {
   METERS_CHANGED: "修改電錶資料",
   CALENDAR_CHANGED: "變更行事曆",
   CONTRACT_CHANGED: "變更台電契約",
+  AUTOMATION_CHANGED: "變更自動匯入與通知",
   MONTH_SUBMITTED: "月結送審",
   MONTH_LOCKED: "月結核准",
   MONTH_REJECTED: "月結退回",

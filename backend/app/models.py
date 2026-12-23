@@ -253,6 +253,48 @@ class DataImport(Base):
     result: Mapped[dict] = mapped_column(JSON)
 
 
+class AutomationSettings(Base):
+    """One row (id 1): the watched folder and who gets mail, see app.automation."""
+
+    __tablename__ = "automation_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    outage_hours: Mapped[int] = mapped_column(Integer, default=36)
+    mail_every_hours: Mapped[int] = mapped_column(Integer, default=4)  # 0 = with every import
+    recipients: Mapped[list] = mapped_column(JSON, default=list)
+    site_url: Mapped[str] = mapped_column(String(255), default="")  # link in the mails
+    mailed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    mail_error: Mapped[str | None] = mapped_column(Text, nullable=True)  # of the last attempt
+
+
+class AutoImportFile(Base):
+    """One row per file taken from the watched folder."""
+
+    __tablename__ = "auto_import_files"
+
+    file_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    ok: Mapped[bool] = mapped_column(Boolean)
+    message: Mapped[str] = mapped_column(Text)
+
+
+class Alert(Base):
+    """Something people should hear about by mail. Not tied to the VEE tables, so
+    it survives a data reset."""
+
+    __tablename__ = "alerts"
+
+    alert_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # AlertKind
+    subject: Mapped[str] = mapped_column(String(255))  # OUTAGE: meter_id|metric_type
+    message: Mapped[str] = mapped_column(Text)
+    mailed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # OUTAGE: readings are back
+
+
 class BackfillConflict(Base):
     """Late data that disagrees with a value the import may not overwrite
     (already valid, or decided by a person). Waits for somebody to choose."""

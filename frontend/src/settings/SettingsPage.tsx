@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AutomationPanel from "./AutomationPanel";
 import CalendarPanel from "./CalendarPanel";
 import ContractPanel from "./ContractPanel";
 import MetersPanel from "./MetersPanel";
@@ -18,6 +19,7 @@ export default function SettingsPage({ canEdit, onChanged, onGuide }: { canEdit:
       <RulesPanel key={version} canEdit={canEdit} onChanged={onChanged} />
       <ContractPanel key={`contracts-${version}`} canEdit={canEdit} onChanged={onChanged} />
       <CalendarPanel canEdit={canEdit} onChanged={onChanged} />
+      <AutomationPanel canEdit={canEdit} />
     </main>
   );
 }

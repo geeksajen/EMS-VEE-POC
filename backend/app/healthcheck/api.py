@@ -53,13 +53,22 @@ class InspectRequest(BaseModel):
 def inspect(req: InspectRequest, db: Session = Depends(get_db)):
     """Propose what each column of a file is. `ready` means nobody needs to look at it:
     the documented columns, or the columns of an earlier import."""
-    found = inspect_csv(req.readings_csv)
+    found = propose(db, req.readings_csv)
     if found is None:
         raise HTTPException(422, "找不到讀值：沒有任何一列同時有日期和數字。請確認選對檔案；如果是從網頁或系統匯出的 .xls，請用 Excel 開啟後另存成 .xlsx")
+    return found
+
+
+def propose(db: Session, text: str) -> dict | None:
+    """What `inspect_csv` finds, completed from earlier imports. `tz_offset_minutes`
+    is the one used with these columns before, None if they are new."""
+    found = inspect_csv(text)
+    if found is None:
+        return None
     guess: ColumnMapping = found["mapping"]
     ready = is_standard(guess) and not mapping_problem(guess) and "kwh_interval" not in guess.metrics.values()
-    remembered = False
-    if found["has_header"] and not ready:
+    remembered, tz = False, None
+    if found["has_header"]:
         # only the parameters: the results of a health check are large
         earlier = db.scalars(
             select(HealthCheckRun.params).join(DataImport, DataImport.run_id == HealthCheckRun.run_id)
@@ -67,9 +76,11 @@ def inspect(req: InspectRequest, db: Session = Depends(get_db)):
         )
         for params in earlier:
             if params.get("mapping") and (same := reuse(guess, ColumnMapping(**params["mapping"]))):
-                guess, remembered, ready = same, True, mapping_problem(same) is None
+                tz = params["tz_offset_minutes"]
+                if not ready:
+                    guess, remembered, ready = same, True, mapping_problem(same) is None
                 break
-    return {**found, "mapping": guess, "ready": ready, "remembered": remembered}
+    return {**found, "mapping": guess, "ready": ready, "remembered": remembered, "tz_offset_minutes": tz}
 
 
 def _run(db: Session, source: str, readings: str, meters_csv: str | None, tz: int, extra: dict | None = None,

@@ -202,7 +202,7 @@ export default function App({ user, onSignOut }: { user: User; onSignOut: () => 
   const reasonLabels = Object.fromEntries([...(meta?.reason_codes ?? []), ...(meta?.system_reason_codes ?? [])].map((r) => [r.code, r.label]));
   const resetWarning = workspace?.demo
     ? "將清空所有資料（含稽核紀錄）並重新產生 Mock 資料、執行驗證。確定？"
-    : `目前是匯入的資料（共匯入 ${workspace?.imports.length ?? 0} 次），不是 Mock 資料。\n\n重置會永久刪除匯入的原始資料、人工編輯與稽核紀錄，無法復原。確定要刪除？`;
+    : `目前是匯入的資料（共匯入 ${workspace?.import_count ?? 0} 次），不是 Mock 資料。\n\n重置會永久刪除匯入的原始資料、人工編輯與稽核紀錄，無法復原。確定要刪除？`;
 
   const openBalance = groups?.reduce((n, g) => n + g.events.filter((e) => e.status === "OPEN").length, 0) ?? 0;
   const queueTabs = (

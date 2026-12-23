@@ -6,7 +6,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY migrations ./migrations
 COPY seed_data.py manage_users.py ./
-RUN useradd --system --no-create-home ems && mkdir data && chown ems data
+RUN useradd --system --uid 10001 --no-create-home ems && mkdir data && chown ems data
 USER ems
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=6 \

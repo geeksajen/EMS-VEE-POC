@@ -1,4 +1,6 @@
 import type {
+  Automation,
+  AutomationSettings,
   AuditRecord,
   BalanceDecision,
   BalanceGroup,
@@ -124,6 +126,9 @@ export const api = {
   deleteDay: (day: string) => request<unknown>(`/api/calendar/${day}`, { method: "DELETE" }),
   importCalendar: (csv: string) =>
     post<{ first: string; last: string; holidays: number; workdays: number }>("/api/calendar/import", { csv }),
+  automation: () => request<Automation>("/api/automation"),
+  saveAutomation: (s: AutomationSettings) => post<Automation>("/api/automation", s, "PUT"),
+  testMail: () => post<{ sent: string[]; warning: string | null }>("/api/automation/test-mail", {}),
   kpi: (meter_id?: string) => request<Kpi>(`/api/kpi${qs({ meter_id })}`),
   exceptions: (p: { meter_id?: string; metric_type?: string; anomaly?: string; status?: VeeStatus[] }) =>
     request<ExceptionEvent[]>(`/api/exceptions${qs(p)}`),
