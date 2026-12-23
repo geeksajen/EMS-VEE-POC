@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User manual | VEElab</title>
+<meta name="description" content="User manual for the EMS data quality console: import, health check, anomalies, monthly reports, bill estimates and month-end lock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="alternate" hreflang="zh-Hant" href="manual.html">
+<link rel="alternate" hreflang="zh-Hans" href="manual-cn.html">
+<link rel="alternate" hreflang="en" href="manual-en.html">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="./"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff4a1c"/><path d="M5 19 L10 19 L13 9 L17 22 L20 14 L25 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>VEElab</a>
+  <nav class="lang" aria-label="Language"><a href="manual.html" hreflang="zh-Hant" lang="zh-Hant" data-l="tw" aria-label="繁體中文">繁</a><a href="manual-cn.html" hreflang="zh-Hans" lang="zh-Hans" data-l="cn" aria-label="简体中文">简</a><a href="manual-en.html" hreflang="en" lang="en" data-l="en" aria-label="English" aria-current=page>EN</a></nav>
+  <a class="back" href="./">Home</a>
+</header>
+<div class="page">
+<h1>User manual</h1>
+<p class="intro">How to use the EMS data quality console, as of the version of 23 December 2026. All meters and figures shown are simulated. Click a picture to enlarge it.</p>
+<p class="intro">The system’s screens are in Traditional Chinese only. Text marked <span class="ui" lang="zh-Hant">like this 這樣</span> is the original wording on the screen, so you can find each button and tab.</p>
+<div class="cols">
+<nav class="toc" aria-label="Contents"><details open><summary>Contents</summary><ul><li><a href="#overview">What the product does</a></li><li><a href="#login">Signing in and roles</a></li><li><a href="#start">First-time setup</a></li><li><a href="#files">Preparing files</a></li><li><a href="#health">Health check</a></li><li><a href="#review">Handling anomalies</a></li><li><a href="#balance">Meter balance</a></li><li><a href="#late">Late data</a></li><li><a href="#report">Reports and export</a></li><li><a href="#bill">Bill estimate</a></li><li><a href="#closing">Month-end lock</a></li><li><a href="#settings">Settings</a></li><li><a href="#auto">Automatic import and alerts</a></li><li><a href="#users">Users</a></li><li><a href="#limits">Current limits</a></li><li><a href="#faq">Troubleshooting</a></li></ul></details></nav>
+<main>
+<section id="overview">
+<h2>What the product does</h2>
+<p>The system works on 15-minute meter readings. It finds faulty data, fills or corrects it, cross-checks the result, then produces a monthly report and locks it. The table follows the tabs at the top of the screen.</p>
+<div class="tw"><table>
+<thead><tr><th>Tab</th><th>What you can do</th><th>Details</th></tr></thead>
+<tbody>
+<tr><th>Get started<br><span class="ui" lang="zh-Hant">開始使用</span></th><td>First-time setup in four steps: import data, set up meters, enter the Taipower contract, import holidays</td><td><a href="#start">First-time setup</a></td></tr>
+<tr><th>Health check<br><span class="ui" lang="zh-Hant">資料體檢</span></th><td>Upload CSV or Excel, grade every meter, list anomalies with likely causes, then import for review</td><td><a href="#health">Health check</a></td></tr>
+<tr><th>VEE review<br><span class="ui" lang="zh-Hant">VEE 覆核</span></th><td>See anomalies, estimate automatically, correct by hand, read the audit history, and check main meters against sub-meters</td><td><a href="#review">Handling anomalies</a>, <a href="#balance">Meter balance</a></td></tr>
+<tr><th>Late data<br><span class="ui" lang="zh-Hant">補傳比對</span></th><td>When late data differs from the current value, decide interval by interval which one to use</td><td><a href="#late">Late data</a></td></tr>
+<tr><th>Reports and export<br><span class="ui" lang="zh-Hant">月報與匯出</span></th><td>Monthly energy, peak demand, bill estimate and month-end lock; download Excel, PDF or CSV</td><td><a href="#report">Reports</a>, <a href="#bill">Bill estimate</a>, <a href="#closing">Month-end lock</a></td></tr>
+<tr><th>Settings<br><span class="ui" lang="zh-Hant">設定</span></th><td>Meter details, validation rules, Taipower contract, holiday calendar, automatic import and alerts</td><td><a href="#settings">Settings</a>, <a href="#auto">Automatic import</a></td></tr>
+<tr><th>Users<br><span class="ui" lang="zh-Hant">使用者</span></th><td>Add accounts, change roles, reset passwords, see account activity</td><td><a href="#users">Users</a></td></tr>
+</tbody></table></div>
+<p class="call"><b>Before you start:</b> the platform is still in development. It has only been tested with simulated data, not yet with a real meter export. See <a href="#limits">Current limits</a> for the rest.</p>
+</section>
+
+<section id="login">
+<h2>Signing in and roles</h2>
+<ol>
+<li>Open the address your administrator gave you. Enter your username and one-time password.</li>
+<li>On first sign-in, follow the screen to set your own password, at least 10 characters long.</li>
+<li>To change your password or sign out later, click your name at the top right.</li>
+</ol>
+<p>A session expires after 12 hours. Five failed attempts on one account within 5 minutes pause sign-in. If you forget your password, ask an administrator to reset it.</p>
+<div class="tw"><table class="yes">
+<thead><tr><th>Task</th><th>Viewer<br><span class="ui" lang="zh-Hant">檢視</span></th><th>Operator<br><span class="ui" lang="zh-Hant">操作</span></th><th>Admin<br><span class="ui" lang="zh-Hant">管理員</span></th></tr></thead>
+<tbody>
+<tr><th>See data, health checks, reports and audit history</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><th>Download the monthly Excel report and cleaned CSV</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><th>Run health checks, import, estimate, correct, decide on late data</th><td class="no">No</td><td>Yes</td><td>Yes</td></tr>
+<tr><th>Submit a month, approve someone else’s submission</th><td class="no">No</td><td>Yes</td><td>Yes</td></tr>
+<tr><th>Change settings, unlock a month, manage users, delete health checks, reset data</th><td class="no">No</td><td class="no">No</td><td>Yes</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="start">
+<h2>First-time setup</h2>
+<p>The first time an operator or administrator signs in, the Get started tab <span class="ui" lang="zh-Hant">開始使用</span> opens. Steps 2 to 4 need an administrator and can be skipped for now.</p>
+<ol>
+<li><b>Import data.</b> Choose the readings file, and the meter list if you have one, then click Check file <span class="ui" lang="zh-Hant">檢查檔案</span>. Confirm the number of meters, the dates and the share of data received, then click Import to VEE <span class="ui" lang="zh-Hant">匯入 VEE</span>.</li>
+<li><b>Set up meters.</b> For the meter connected to Taipower, choose Main meter <span class="ui" lang="zh-Hant">總錶</span>. For every other meter, choose the one directly above it. Enter the rated kW. After saving, you see what percentage of the main meter the sub-meters add up to.</li>
+<li><b>Enter the Taipower contract.</b> Copy the regular contract capacity from your bill. Without it, the bill estimate cannot show over-contract charges.</li>
+<li><b>Import holidays.</b> Download the standard CSV of the government office calendar from <a href="https://data.gov.tw/dataset/14718">Taiwan’s open data platform</a>. Import every year your data covers.</li>
+</ol>
+<p class="call"><b>The first import clears the simulated data,</b> including any changes you made to it. The screen asks you to confirm first. Later imports add to what is there.</p>
+<figure><a href="img/manual/setup.webp" target="_blank" rel="noopener"><img src="img/manual/setup.webp" width="1800" height="1046" loading="lazy" alt="The meter setup step: choose where each meter sits and enter its rated kW."></a><figcaption>The meter setup step: choose where each meter sits and enter its rated kW.</figcaption></figure>
+<p>Once all four steps are done or skipped, the tab disappears. To open it again, go to Settings <span class="ui" lang="zh-Hant">設定</span> and click Open the setup guide <span class="ui" lang="zh-Hant">打開設定引導</span>.</p>
+</section>
+
+<section id="files">
+<h2>Preparing files</h2>
+<p>You can upload CSV, <code>.xlsx</code> or <code>.xls</code>. Excel files can be up to 50 MB. CSV files can be UTF-8 or Big5.</p>
+<h3>Readings file</h3>
+<p>The simplest format has one reading per row:</p>
+<pre>timestamp,meter_id,metric_type,value
+2026-11-20 00:15:00,MAIN-A,kWh,3482931.5
+2026-11-20 00:15:00,MAIN-A,kW,84.2</pre>
+<p><code>kWh</code> is the cumulative register reading, which only goes up. <code>kW</code> is demand. Your columns can differ: after choosing the file, you can say what each one holds.</p>
+<figure><a href="img/manual/mapping.webp" target="_blank" rel="noopener"><img src="img/manual/mapping.webp" width="1800" height="643" loading="lazy" alt="Column mapping: the system guesses what each column holds and you confirm. This file has Taiwan calendar years, separate date and time columns, and one column per meter."></a><figcaption>Column mapping: the system guesses what each column holds and you confirm. This file has Taiwan calendar years, separate date and time columns, and one column per meter.</figcaption></figure>
+<ul>
+<li>One column per meter, separate date and time columns, Taiwan calendar years, and Chinese AM/PM times are all accepted.</li>
+<li>Energy per 15 minutes also works; it is converted to average kW. You cannot import kW for the same meter as well.</li>
+<li>Column settings are remembered and reused for the next file with the same columns.</li>
+<li>If an Excel file has several sheets, choose the one to read. Remove any password first.</li>
+</ul>
+<h3>Meter list (optional)</h3>
+<pre>meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max</pre>
+<p>The health check needs rated power and parent meters to check for over-rating values and meter balance. Without a meter list, you can enter these later in Settings <span class="ui" lang="zh-Hant">設定</span>.</p>
+</section>
+
+<section id="health">
+<h2>Health check</h2>
+<p>A health check only diagnoses. It never changes the data under review, so it is a safe way to judge the quality of an export.</p>
+<ol>
+<li>On the left, choose the readings file, and the meter list if you have one. Click Start health check <span class="ui" lang="zh-Hant">開始體檢</span>.</li>
+<li>Read the overall figures at the top, then the meter grades <span class="ui" lang="zh-Hant">電錶評分</span>. Each meter is healthy <span class="ui" lang="zh-Hant">健康</span>, needs attention <span class="ui" lang="zh-Hant">注意</span> or abnormal <span class="ui" lang="zh-Hant">異常</span>, with the reasons.</li>
+<li>Further down are the daily anomaly heatmap, main and sub-meter balance, jumps in energy use, anomaly events and import quality.</li>
+<li>To work on this data, click Import to VEE <span class="ui" lang="zh-Hant">匯入 VEE</span> at the top, then Go to review <span class="ui" lang="zh-Hant">前往覆核</span>.</li>
+</ol>
+<figure><a href="img/manual/health.webp" target="_blank" rel="noopener"><img src="img/manual/health.webp" width="1800" height="1058" loading="lazy" alt="Health check result: of the 10 meters in this simulated data, 3 are abnormal, 5 need attention and 2 are healthy."></a><figcaption>Health check result: of the 10 meters in this simulated data, 3 are abnormal, 5 need attention and 2 are healthy.</figcaption></figure>
+<figure><a href="img/manual/heatmap.webp" target="_blank" rel="noopener"><img src="img/manual/heatmap.webp" width="1800" height="1072" loading="lazy" alt="Daily anomaly heatmap: each cell is one meter on one day. Darker means more anomalous intervals."></a><figcaption>Daily anomaly heatmap: each cell is one meter on one day. Darker means more anomalous intervals.</figcaption></figure>
+<p>Meter grades and anomaly events can be downloaded as CSV. If you have no data at hand, click Generate and check <span class="ui" lang="zh-Hant">一鍵產生並體檢</span> for 10 simulated meters, with an answer key to compare against.</p>
+</section>
+
+<section id="review">
+<h2>Handling anomalies</h2>
+<p>The VEE review tab <span class="ui" lang="zh-Hant">VEE 覆核</span> lists anomalies on the left and shows the load curve on the right. We suggest this order:</p>
+<ol>
+<li>Start with meter balance <span class="ui" lang="zh-Hant">總分錶平衡</span> and jumps in energy use, to find meters with a wrong CT ratio or unit. Correct them with Edit values manually <span class="ui" lang="zh-Hant">手動修改數值</span> and a multiplier.</li>
+<li>Check whether values over the rating <span class="ui" lang="zh-Hant">超過額定</span> really happened, for example when equipment starts up. If so, click Accept raw value <span class="ui" lang="zh-Hant">核准原始值</span>.</li>
+<li>For the rest, click Run automatic estimation <span class="ui" lang="zh-Hant">執行自動推估</span> at the top to fill everything at once.</li>
+<li>Switch the status on the left to Estimated <span class="ui" lang="zh-Hant">推估</span> and spot-check that the filled values make sense.</li>
+</ol>
+<p class="call"><b>Automatic estimation processes every unresolved anomaly.</b> Finish the ones that need human judgement first.</p>
+<h3>Correcting a period</h3>
+<ol>
+<li>Click an anomaly on the left. The chart moves to that period and selects it. You can also turn on Box select <span class="ui" lang="zh-Hant">框選</span> and drag across the chart.</li>
+<li>Choose a method below the chart.</li>
+<li>Pick a reason code, write a comment of at least 3 characters, and click Submit <span class="ui" lang="zh-Hant">確認送出</span>.</li>
+</ol>
+<figure><a href="img/manual/review.webp" target="_blank" rel="noopener"><img src="img/manual/review.webp" width="1800" height="1125" loading="lazy" alt="The kW of the lighting circuit stayed at one number for 8 hours and was flagged as frozen."></a><figcaption>The kW of the lighting circuit stayed at one number for 8 hours and was flagged as frozen.</figcaption></figure>
+<figure class=narrow><a href="img/manual/dialog.webp" target="_blank" rel="noopener"><img src="img/manual/dialog.webp" width="1293" height="1446" loading="lazy" alt="A reason and a comment are required. The operator’s name comes from the sign-in."></a><figcaption>A reason and a comment are required. The operator’s name comes from the sign-in.</figcaption></figure>
+<div class="tw"><table>
+<thead><tr><th>Method</th><th>When to use it</th></tr></thead>
+<tbody>
+<tr><th>Accept raw value<br><span class="ui" lang="zh-Hant">核准原始值</span></th><td>The system was wrong and the raw reading is correct</td></tr>
+<tr><th>Linear interpolation<br><span class="ui" lang="zh-Hant">套用線性內插</span></th><td>Up to 1 hour is missing, with normal values on both sides</td></tr>
+<tr><th>Like-day average<br><span class="ui" lang="zh-Hant">套用同類日平均</span></th><td>A longer gap. Uses the average for the same time of day on up to 5 similar days, matching workdays with workdays and days off with days off</td></tr>
+<tr><th>Allocate the metered total<br><span class="ui" lang="zh-Hant">依電錶總量分攤</span></th><td>A kWh outage. The difference between the readings before and after sets the total, so the filled values add up to the meter</td></tr>
+<tr><th>Edit values manually<br><span class="ui" lang="zh-Hant">手動修改數值</span></th><td>You know the right value, or need a multiplier, for example for a wrong CT ratio</td></tr>
+</tbody></table></div>
+<figure><a href="img/manual/allocate.webp" target="_blank" rel="noopener"><img src="img/manual/allocate.webp" width="1800" height="1174" loading="lazy" alt="The socket circuit lost connection for about 4 hours. Orange is the estimate allocated from the metered total; the grey dashed line is the raw data."></a><figcaption>The socket circuit lost connection for about 4 hours. Orange is the estimate allocated from the metered total; the grey dashed line is the raw data.</figcaption></figure>
+<h3>Anomaly types</h3>
+<div class="tw"><table>
+<thead><tr><th>Type</th><th>How it is detected (defaults)</th></tr></thead>
+<tbody>
+<tr><th>Missing<br><span class="ui" lang="zh-Hant">缺值</span></th><td>No reading arrived for an expected time</td></tr>
+<tr><th>Negative difference or meter exchange<br><span class="ui" lang="zh-Hant">負值差分 / 換表</span></th><td>The cumulative register is lower than the previous reading, usually after a meter exchange or a reset</td></tr>
+<tr><th>Spike after outage<br><span class="ui" lang="zh-Hant">斷線恢復尖峰</span></th><td>The first kW after an outage is over 2.5 times the usual level. The first kWh after an outage is always flagged</td></tr>
+<tr><th>Frozen value<br><span class="ui" lang="zh-Hant">凍結值</span></th><td>8 identical kW readings in a row (2 hours) that are not 0, or a kWh register that does not increase for 8 readings in a row</td></tr>
+<tr><th>Over rating<br><span class="ui" lang="zh-Hant">超過額定</span></th><td>kW is above the rating, or the energy in 15 minutes is over 1.05 times what the rating allows</td></tr>
+</tbody></table></div>
+<h3>Chart colours</h3>
+<ul class="legend">
+<li><i style="background:#2563eb"></i>Blue: normal</li>
+<li><i style="background:#ea580c"></i>Orange: estimated</li>
+<li><i style="background:#9333ea"></i>Purple: edited by hand</li>
+<li><i style="background:#dc2626"></i>Red triangle: unresolved</li>
+<li><i style="background:#a39a94"></i>Grey dashed line: raw data</li>
+</ul>
+<h3>Audit history</h3>
+<p>Click View history <span class="ui" lang="zh-Hant">查看歷史</span> to see who changed this meter’s data, when, why, and from what to what. Raw readings and audit records cannot be edited.</p>
+<figure class=narrow><a href="img/manual/history.webp" target="_blank" rel="noopener"><img src="img/manual/history.webp" width="1037" height="1080" loading="lazy" alt="Audit history: one card per operation. Expand it for details, or jump back to the chart."></a><figcaption>Audit history: one card per operation. Expand it for details, or jump back to the chart.</figcaption></figure>
+</section>
+
+<section id="balance">
+<h2>Meter balance</h2>
+<p>In the VEE review tab <span class="ui" lang="zh-Hant">VEE 覆核</span>, switch the left panel to Meter balance <span class="ui" lang="zh-Hant">總分錶平衡</span>. Every day the system compares the main meter with the sum of its sub-meters. It lists days that are more than 3 percentage points from the usual share, or where the sub-meters exceed the main meter by more than 2%.</p>
+<figure><a href="img/manual/balance.webp" target="_blank" rel="noopener"><img src="img/manual/balance.webp" width="1800" height="821" loading="lazy" alt="With a wrong CT ratio on the air handler, the sub-meters add up to more than the main meter. The system names the likely meter and its multiple."></a><figcaption>With a wrong CT ratio on the air handler, the sub-meters add up to more than the main meter. The system names the likely meter and its multiple.</figcaption></figure>
+<p>The named meter is an inference. Check on site, then choose one:</p>
+<ul>
+<li><b>The readings are wrong:</b> click See its curve <span class="ui" lang="zh-Hant">看它的曲線</span> and correct them. The entry disappears once the data is right.</li>
+<li><b>Only these days are unusual:</b> click Explain <span class="ui" lang="zh-Hant">說明原因</span>.</li>
+<li><b>It will stay like this:</b> click Use a new baseline <span class="ui" lang="zh-Hant">改用新的基準</span>, for example after adding a sub-meter or solar panels.</li>
+</ul>
+<p>The comparison needs a parent for each meter, which you enter in Settings <span class="ui" lang="zh-Hant">設定</span>.</p>
+</section>
+
+<section id="late">
+<h2>Late data</h2>
+<p>Import late data the usual way. Missing values are filled automatically. Where late data differs from a normal or hand-edited value, the current value stays until you decide.</p>
+<ol>
+<li>Open the Late data tab <span class="ui" lang="zh-Hant">補傳比對</span> and compare the current value, the late value and the difference.</li>
+<li>Tick the rows to settle: one by one, a whole period, or all of them.</li>
+<li>Write a comment, then click Keep current values <span class="ui" lang="zh-Hant">保留現有的值</span> or Use late values <span class="ui" lang="zh-Hant">採用補傳的值</span>.</li>
+</ol>
+<figure><a href="img/manual/conflicts.webp" target="_blank" rel="noopener"><img src="img/manual/conflicts.webp" width="1800" height="540" loading="lazy" alt="Eight readings from the server room on 18 November. The late values are higher than the current ones."></a><figcaption>Eight readings from the server room on 18 November. The late values are higher than the current ones.</figcaption></figure>
+<p class="call"><b>For kWh, decide on the whole period together.</b> Correcting one register reading raises one interval and lowers the next. If you settle them separately, the total no longer adds up.</p>
+</section>
+
+<section id="report">
+<h2>Reports and export</h2>
+<ol>
+<li>Open the Reports and export tab <span class="ui" lang="zh-Hant">月報與匯出</span> and choose a month.</li>
+<li>Check the status under the title. If it says Provisional <span class="ui" lang="zh-Hant">暫定</span>, the reason is given, such as anomalies still open.</li>
+<li>Click Download Excel <span class="ui" lang="zh-Hant">下載 Excel</span>, or Print / save as PDF <span class="ui" lang="zh-Hant">列印／存成 PDF</span>.</li>
+</ol>
+<figure><a href="img/manual/report.webp" target="_blank" rel="noopener"><img src="img/manual/report.webp" width="1800" height="1058" loading="lazy" alt="The report for November 2026, based on simulated data."></a><figcaption>The report for November 2026, based on simulated data.</figcaption></figure>
+<ul>
+<li>Energy is split into measured, estimated and edited by hand. Unresolved anomalies are not counted.</li>
+<li>Difference from readings <span class="ui" lang="zh-Hant">與讀數差異</span> checks the total against the register at the start and end of the month. A month with a meter exchange cannot be checked, and the report says why.</li>
+<li>The total adds only top-level meters, so sub-meters are not counted twice.</li>
+<li>Each interval is labelled by its end time, so the reading at 00:00 on the 1st belongs to the previous month.</li>
+</ul>
+<p>At the bottom of the page you can choose dates and a meter and export the cleaned 15-minute data as CSV. The kWh in that file is the energy of each interval, not the register reading.</p>
+</section>
+
+<section id="bill">
+<h2>Bill estimate</h2>
+<p>For each main meter, the report estimates the month’s electricity bill: the basic charge, the energy charge per time period and any over-contract charge. It also compares the other time-of-use plan.</p>
+<figure><a href="img/manual/bill.webp" target="_blank" rel="noopener"><img src="img/manual/bill.webp" width="1800" height="623" loading="lazy" alt="An example with a regular contract of 330 kW and a peak demand of 517.4 kW: the over-contract charge is NT$88,321."></a><figcaption>An example with a regular contract of 330 kW and a peak demand of 517.4 kW: the over-contract charge is NT$88,321.</figcaption></figure>
+<p>Without contract details, the system assumes the three-period plan and a contract capacity equal to the month’s peak demand, so it shows no over-contract charge.</p>
+<p class="call"><b>The amount is a guide, not a bill.</b> The built-in rates come from public web pages that republish Taipower data, and have not been checked against the original Taipower notice. Only high-voltage customers are supported, and the estimate uses calendar months rather than Taipower’s meter reading dates.</p>
+</section>
+
+<section id="closing">
+<h2>Month-end lock</h2>
+<p>Closing a month takes two people: one submits, another approves. Not even an administrator can approve their own submission.</p>
+<ol>
+<li>After the month ends, resolve every anomaly and all late data.</li>
+<li>In the report, click Submit <span class="ui" lang="zh-Hant">送審</span>, then Confirm <span class="ui" lang="zh-Hant">確認送審</span>. The month’s data freezes at once.</li>
+<li>Another operator or administrator opens the same month and clicks Approve and lock <span class="ui" lang="zh-Hant">核准並鎖定</span> or Send back <span class="ui" lang="zh-Hant">退回</span>.</li>
+</ol>
+<figure><a href="img/manual/locked.webp" target="_blank" rel="noopener"><img src="img/manual/locked.webp" width="1800" height="461" loading="lazy" alt="An approved month shows that it is locked, its version, who submitted it and who approved it."></a><figcaption>An approved month shows that it is locked, its version, who submitted it and who approved it.</figcaption></figure>
+<ul>
+<li>The submitter or an administrator can withdraw the submission before it is approved.</li>
+<li>To change a locked month, an administrator unlocks it with a reason. It then has to be submitted again. Approved versions are kept and can be downloaded.</li>
+<li>Readings that arrive after the lock are stored but not counted in that month.</li>
+<li>A meter imbalance shows a reminder but does not block submission.</li>
+</ul>
+</section>
+
+<section id="settings">
+<h2>Settings</h2>
+<p>Everyone can see the settings. Only administrators can change them.</p>
+<ul>
+<li><b>Meter details <span class="ui" lang="zh-Hant">電錶資料</span>:</b> name, parent meter and rated kW.</li>
+<li><b>Rules per meter <span class="ui" lang="zh-Hant">各電錶的判斷規則</span>:</b> adjust the thresholds of one meter. Click Preview impact <span class="ui" lang="zh-Hant">預覽影響</span> to see how many intervals would change before you save. Data settled by a person and closed months stay as they are.</li>
+<li><b>Taipower contract <span class="ui" lang="zh-Hant">台電契約</span>:</b> rate plan, contract capacity, power factor and rate adjustment factor.</li>
+<li><b>Holiday calendar <span class="ui" lang="zh-Hant">假日行事曆</span>:</b> import the office calendar, or add single plant holidays and make-up workdays. Values already estimated are not recalculated.</li>
+</ul>
+<figure><a href="img/manual/rules.webp" target="_blank" rel="noopener"><img src="img/manual/rules.webp" width="1800" height="928" loading="lazy" alt="An EV charger often sits at one number overnight. Setting its frozen-value count to 0 turns that check off."></a><figcaption>An EV charger often sits at one number overnight. Setting its frozen-value count to 0 turns that check off.</figcaption></figure>
+</section>
+
+<section id="auto">
+<h2>Automatic import and alerts</h2>
+<p>When this is on, files placed in a set folder are imported without a daily upload. An administrator turns it on at the bottom of Settings <span class="ui" lang="zh-Hant">設定</span>.</p>
+<ol>
+<li>Import one file of the same format by hand, so the system remembers its columns.</li>
+<li>In Settings, under Automatic import and alerts <span class="ui" lang="zh-Hant">自動匯入與通知</span>, tick Turn on automatic import <span class="ui" lang="zh-Hant">開啟自動匯入</span>. The screen shows where the folder is.</li>
+<li>Set how long without new data triggers an alert, how often to send mail and who receives it. Click Save <span class="ui" lang="zh-Hant">儲存</span>.</li>
+<li>Click Send test email <span class="ui" lang="zh-Hant">寄測試信</span> and check that it arrives.</li>
+</ol>
+<ul>
+<li>Files are processed within about a minute. Imported files move to <code>done</code>, and files that cannot be imported move to <code>failed</code>.</li>
+<li>Alerts cover failed imports, new anomalies after an automatic import, meters that have been silent too long, and their recovery.</li>
+<li>Manual imports and meter imbalances do not send mail.</li>
+<li>Whoever installs the system has to configure the mail server. Without one, alerts only appear on the settings page.</li>
+</ul>
+</section>
+
+<section id="users">
+<h2>Users</h2>
+<p>Only administrators see the Users tab <span class="ui" lang="zh-Hant">使用者</span>.</p>
+<ol>
+<li>Enter a username and display name, choose a role, and click Add user <span class="ui" lang="zh-Hant">新增使用者</span>.</li>
+<li>Give the one-time password on the screen to that person. It is shown only once.</li>
+</ol>
+<figure><a href="img/manual/users.webp" target="_blank" rel="noopener"><img src="img/manual/users.webp" width="1800" height="405" loading="lazy" alt="The user list, where you can change roles, reset passwords or deactivate accounts."></a><figcaption>The user list, where you can change roles, reset passwords or deactivate accounts.</figcaption></figure>
+<p>Accounts can be deactivated but not deleted, which keeps the audit records unambiguous. Deactivating an account or resetting its password signs that person out at once. Closing a month needs at least two operator or administrator accounts.</p>
+</section>
+
+<section id="limits">
+<h2>Current limits</h2>
+<ul>
+<li><b>Testing:</b> every feature has only been tested with simulated data, not yet with a real meter export.</li>
+<li><b>Data:</b> only 15-minute readings in kWh and kW are supported.</li>
+<li><b>Bill estimate:</b> the rates have not been checked against the original Taipower notice. Low voltage, extra-high voltage, residential and small-business lighting rates, and the variable peak plan are not supported.</li>
+<li><b>Email:</b> not yet tested with a live mail service.</li>
+<li><b>Meter balance:</b> if the data was wrong from the first day, the error is only found when the sub-meters exceed the main meter. Slow drift is not found either.</li>
+<li><b>Interface language:</b> the system’s screens are in Traditional Chinese only.</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>Troubleshooting</h2>
+<dl>
+<dt>A button is disabled, or a tab is missing</dt><dd>Check your role at the top right. Viewers <span class="ui" lang="zh-Hant">檢視</span> cannot change data, and only administrators see the Users tab <span class="ui" lang="zh-Hant">使用者</span>.</dd>
+<dt>A month cannot be submitted</dt><dd>The month-end section gives the reason: the month has not ended, anomalies are open, or late data is undecided.</dd>
+<dt>The data of a month cannot be changed</dt><dd>That month has been submitted or locked. If it is under review, withdraw it or send it back first. If it is locked, an administrator has to unlock it.</dd>
+<dt>Meter balance says it cannot compare</dt><dd>In Settings, under Meter details <span class="ui" lang="zh-Hant">電錶資料</span>, choose the main meter and a parent for each sub-meter.</dd>
+<dt>What happens if the same file is imported twice</dt><dd>Identical readings are skipped and not counted twice.</dd>
+<dt>Is it safe to click Reset mock data <span class="ui" lang="zh-Hant">重置 Mock 資料</span></dt><dd>Not once you have imported your own data. It permanently deletes the imported data, your changes and the audit records. Only administrators see this button.</dd>
+<dt>How to install or update the system</dt><dd>See the <a href="https://github.com/geeksajen/EMS-VEE-POC#本機啟動">installation steps</a> on GitHub (in Traditional Chinese).</dd>
+</dl>
+</section>
+</main>
+</div>
+</div>
+<footer>© 2026 VEElab · The company name is a placeholder.</footer>
+<script src="manual.js"></script>
+</body>
+</html>

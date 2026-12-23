@@ -9,7 +9,7 @@ Whenever you add, modify, or remove a feature, or make any other change that aff
 | README | `README.md`, `deploy/README.md` | Features, setup, commands, configuration, project structure, or deployment change |
 | Wiki | `wiki/*.md` | Concepts, architecture, schema, algorithms, or any referenced file, function, or code snippet changes |
 | Website | `website/index.html` | Platform features change. Update all three languages: Traditional Chinese, Simplified Chinese, and English |
-| User manual | `website/manual.html` | Screens, labels, roles, or operating steps change |
+| User manual | `website/manual.html` (Traditional Chinese), `website/manual-cn.html` (Simplified Chinese), `website/manual-en.html` (English); shared `manual.css` and `manual.js` | Screens, labels, roles, or operating steps change. Update all three languages. The app is in Traditional Chinese only, so the other two quote the exact on-screen label in `<span class="ui" lang="zh-Hant">` next to its translation |
 
 Rules:
 

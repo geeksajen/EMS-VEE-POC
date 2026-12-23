@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用手册｜VEElab</title>
+<meta name="description" content="EMS 数据质量审核后台的使用手册：导入、体检、处理异常、月报、电费试算与月结。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;700;900&family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="alternate" hreflang="zh-Hant" href="manual.html">
+<link rel="alternate" hreflang="zh-Hans" href="manual-cn.html">
+<link rel="alternate" hreflang="en" href="manual-en.html">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="./"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff4a1c"/><path d="M5 19 L10 19 L13 9 L17 22 L20 14 L25 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>VEElab</a>
+  <nav class="lang" aria-label="Language"><a href="manual.html" hreflang="zh-Hant" lang="zh-Hant" data-l="tw" aria-label="繁體中文">繁</a><a href="manual-cn.html" hreflang="zh-Hans" lang="zh-Hans" data-l="cn" aria-label="简体中文" aria-current=page>简</a><a href="manual-en.html" hreflang="en" lang="en" data-l="en" aria-label="English">EN</a></nav>
+  <a class="back" href="./">回官网首页</a>
+</header>
+<div class="page">
+<h1>使用手册</h1>
+<p class="intro">EMS 数据质量审核后台的操作说明，按 2026 年 12 月 23 日的版本撰写。界面中的电表与数字都是模拟数据，点击图片可以放大。</p>
+<p class="intro">系统界面目前只有繁体中文。<span class="ui" lang="zh-Hant">這種標示</span>是界面上的繁体原文，方便你对照按钮和标签页。</p>
+<div class="cols">
+<nav class="toc" aria-label="目录"><details open><summary>目录</summary><ul><li><a href="#overview">目前有哪些功能</a></li><li><a href="#login">登录与角色</a></li><li><a href="#start">首次设置</a></li><li><a href="#files">准备文件</a></li><li><a href="#health">数据体检</a></li><li><a href="#review">处理异常</a></li><li><a href="#balance">总分表平衡</a></li><li><a href="#late">补传比对</a></li><li><a href="#report">月报与导出</a></li><li><a href="#bill">电费试算</a></li><li><a href="#closing">月结锁定</a></li><li><a href="#settings">设置</a></li><li><a href="#auto">自动导入与通知</a></li><li><a href="#users">用户</a></li><li><a href="#limits">目前的限制</a></li><li><a href="#faq">遇到问题时</a></li></ul></details></nav>
+<main>
+<section id="overview">
+<h2>目前有哪些功能</h2>
+<p>系统处理每 15 分钟一条的电表读数：找出有问题的数据，补值或修正，核对后生成月报并锁定。下表按界面上方的标签页排列。</p>
+<div class="tw"><table>
+<thead><tr><th>标签页</th><th>可以做什么</th><th>说明</th></tr></thead>
+<tbody>
+<tr><th><span class="ui" lang="zh-Hant">開始使用</span><br>开始使用</th><td>四个步骤完成首次设置：导入数据、设置电表、填写台电合同、导入节假日</td><td><a href="#start">首次设置</a></td></tr>
+<tr><th><span class="ui" lang="zh-Hant">資料體檢</span><br>数据体检</th><td>上传 CSV 或 Excel，为每个电表评分，列出异常与可能原因，再导入审核</td><td><a href="#health">数据体检</a></td></tr>
+<tr><th><span class="ui" lang="zh-Hant">VEE 覆核</span><br>VEE 审核</th><td>查看异常、自动估算、人工修正、查看审计历史，并检查总表与分表是否对得上</td><td><a href="#review">处理异常</a>、<a href="#balance">总分表平衡</a></td></tr>
+<tr><th><span class="ui" lang="zh-Hant">補傳比對</span><br>补传比对</th><td>晚到的数据与现有的值不同时，逐条决定采用哪一个</td><td><a href="#late">补传比对</a></td></tr>
+<tr><th><span class="ui" lang="zh-Hant">月報與匯出</span><br>月报与导出</th><td>每月用电量、最高需量、电费试算、月结锁定，下载 Excel、PDF 或 CSV</td><td><a href="#report">月报</a>、<a href="#bill">电费试算</a>、<a href="#closing">月结锁定</a></td></tr>
+<tr><th><span class="ui" lang="zh-Hant">設定</span><br>设置</th><td>电表资料、判断规则、台电合同、节假日日历、自动导入与通知</td><td><a href="#settings">设置</a>、<a href="#auto">自动导入</a></td></tr>
+<tr><th><span class="ui" lang="zh-Hant">使用者</span><br>用户</th><td>新增账号、更改角色、重置密码、查看账号活动</td><td><a href="#users">用户</a></td></tr>
+</tbody></table></div>
+<p class="call"><b>使用前请先了解：</b>平台仍在开发中，目前只用模拟数据测试过，还没有用真实的电表导出文件验证。其他限制列在<a href="#limits">目前的限制</a>。</p>
+</section>
+
+<section id="login">
+<h2>登录与角色</h2>
+<ol>
+<li>打开管理员给你的网址，输入账号和一次性密码。</li>
+<li>第一次登录时，按界面提示换成自己的密码，至少 10 个字符。</li>
+<li>之后要改密码或退出登录，点击右上角自己的名称。</li>
+</ol>
+<p>登录 12 小时后会过期。同一账号 5 分钟内输错 5 次，会暂停登录。忘记密码请找管理员重置。</p>
+<div class="tw"><table class="yes">
+<thead><tr><th>可以做的事</th><th><span class="ui" lang="zh-Hant">檢視</span><br>查看</th><th><span class="ui" lang="zh-Hant">操作</span><br>操作</th><th><span class="ui" lang="zh-Hant">管理員</span><br>管理员</th></tr></thead>
+<tbody>
+<tr><th>查看数据、体检结果、月报与审计历史</th><td>可以</td><td>可以</td><td>可以</td></tr>
+<tr><th>下载月报 Excel 与整理后的 CSV</th><td>可以</td><td>可以</td><td>可以</td></tr>
+<tr><th>体检、导入、估算、修正、补传比对</th><td class="no">不行</td><td>可以</td><td>可以</td></tr>
+<tr><th>月结送审，核准别人的送审</th><td class="no">不行</td><td>可以</td><td>可以</td></tr>
+<tr><th>修改设置、解锁月结、管理用户、删除体检记录、重置数据</th><td class="no">不行</td><td class="no">不行</td><td>可以</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="start">
+<h2>首次设置</h2>
+<p>操作员或管理员第一次登录时，会直接进入<span class="ui" lang="zh-Hant">開始使用</span>。第 2 到 4 步要由管理员设置，也可以先略过。</p>
+<ol>
+<li><b>导入数据。</b>选择读数文件，有电表主数据也一起选，点击<span class="ui" lang="zh-Hant">檢查檔案</span>（检查文件）。确认电表数、日期和收到的比例正确，再点击<span class="ui" lang="zh-Hant">匯入 VEE</span>（导入 VEE）。</li>
+<li><b>设置电表。</b>接台电的电表选<span class="ui" lang="zh-Hant">總錶</span>（总表），其他电表选它上面的那一个，并填写额定 kW。保存后会显示分表合计约为总表的百分之几。</li>
+<li><b>填写台电合同。</b>按电费单填写经常契约容量（合同容量），电费试算才看得出有没有超约。</li>
+<li><b>导入节假日。</b>从<a href="https://data.gov.tw/dataset/14718">台湾的政府资料开放平台</a>下载办公日历表的一般版 CSV。数据涵盖的每一年都要导入。</li>
+</ol>
+<p class="call"><b>第一次导入会清除模拟数据，</b>包括你在模拟数据上做过的修改。界面会先请你确认。之后的导入都是累加。</p>
+<figure><a href="img/manual/setup.webp" target="_blank" rel="noopener"><img src="img/manual/setup.webp" width="1800" height="1046" loading="lazy" alt="“设置电表”步骤：为每个电表选择位置，填写额定 kW。"></a><figcaption>“设置电表”步骤：为每个电表选择位置，填写额定 kW。</figcaption></figure>
+<p>四步都完成或略过后，这个标签页会收起来。要再打开，到<span class="ui" lang="zh-Hant">設定</span>点击<span class="ui" lang="zh-Hant">打開設定引導</span>（打开设置引导）。</p>
+</section>
+
+<section id="files">
+<h2>准备文件</h2>
+<p>可以上传 CSV、<code>.xlsx</code> 或 <code>.xls</code>。Excel 文件上限 50 MB，CSV 可以是 UTF-8 或 Big5 编码。</p>
+<h3>读数文件</h3>
+<p>最简单的格式是一行一条读数：</p>
+<pre>timestamp,meter_id,metric_type,value
+2026-11-20 00:15:00,MAIN-A,kWh,3482931.5
+2026-11-20 00:15:00,MAIN-A,kW,84.2</pre>
+<p><code>kWh</code> 是电表上一直增加的累计读数，<code>kW</code> 是需量。列名和这里不同也没关系，选好文件后可以指定每一列的用途。</p>
+<figure><a href="img/manual/mapping.webp" target="_blank" rel="noopener"><img src="img/manual/mapping.webp" width="1800" height="643" loading="lazy" alt="字段对应：系统先猜每一列的用途，由你确认。这个例子是民国年、日期和时刻分开、每个电表一列的文件。"></a><figcaption>字段对应：系统先猜每一列的用途，由你确认。这个例子是民国年、日期和时刻分开、每个电表一列的文件。</figcaption></figure>
+<ul>
+<li>接受每个电表一列、日期和时刻分成两列、民国年，以及上午／下午的写法。</li>
+<li>每 15 分钟用电量也可以用，系统会换算成平均 kW。同一个电表不能同时导入 kW。</li>
+<li>导入过的字段设置会记住，下次上传相同列的文件直接沿用。</li>
+<li>Excel 有多个工作表时，选择要读取的那一张。有密码的文件要先移除密码。</li>
+</ul>
+<h3>电表主数据（选填）</h3>
+<pre>meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max</pre>
+<p>提供额定功率和上层电表，体检才会检查超过额定和总分表平衡。没有主数据时，也可以之后在<span class="ui" lang="zh-Hant">設定</span>填写。</p>
+</section>
+
+<section id="health">
+<h2>数据体检</h2>
+<p>体检只做诊断，不会改动审核中的数据，适合先了解一份导出文件的质量。</p>
+<ol>
+<li>在左侧选择读数文件，有电表主数据也一起选，点击<span class="ui" lang="zh-Hant">開始體檢</span>（开始体检）。</li>
+<li>看上方的整体数字，再看<span class="ui" lang="zh-Hant">電錶評分</span>（电表评分）。每个电表分为健康、注意、异常，并写出原因。</li>
+<li>往下看每日异常热力图、总表与分表平衡、用电量跳变、异常事件和导入质量。</li>
+<li>要处理这份数据，点击上方的<span class="ui" lang="zh-Hant">匯入 VEE</span>（导入 VEE），再点击<span class="ui" lang="zh-Hant">前往覆核</span>（前往审核）。</li>
+</ol>
+<figure><a href="img/manual/health.webp" target="_blank" rel="noopener"><img src="img/manual/health.webp" width="1800" height="1058" loading="lazy" alt="体检结果：这份模拟数据的 10 个电表中，3 个异常、5 个注意、2 个健康。"></a><figcaption>体检结果：这份模拟数据的 10 个电表中，3 个异常、5 个注意、2 个健康。</figcaption></figure>
+<figure><a href="img/manual/heatmap.webp" target="_blank" rel="noopener"><img src="img/manual/heatmap.webp" width="1800" height="1072" loading="lazy" alt="每日异常热力图：一格是一个电表的一天，颜色越深，异常的区间越多。"></a><figcaption>每日异常热力图：一格是一个电表的一天，颜色越深，异常的区间越多。</figcaption></figure>
+<p>电表评分和异常事件都可以下载 CSV。手边没有数据时，点击<span class="ui" lang="zh-Hant">一鍵產生並體檢</span>（一键生成并体检）就有 10 个电表的模拟数据，还附答案可以对照。</p>
+</section>
+
+<section id="review">
+<h2>处理异常</h2>
+<p><span class="ui" lang="zh-Hant">VEE 覆核</span>左侧列出异常，右侧是用电曲线。建议按这个顺序处理：</p>
+<ol>
+<li>先看<span class="ui" lang="zh-Hant">總分錶平衡</span>（总分表平衡）和用电量跳变，找出倍率或单位设错的电表，用<span class="ui" lang="zh-Hant">手動修改數值</span>（手动修改数值）乘上系数修正。</li>
+<li>确认<span class="ui" lang="zh-Hant">超過額定</span>（超过额定）是不是真的发生过，例如设备启动。真的就点击<span class="ui" lang="zh-Hant">核准原始值</span>。</li>
+<li>其余的点击上方<span class="ui" lang="zh-Hant">執行自動推估</span>（执行自动估算），一次补完。</li>
+<li>把左侧状态切到<span class="ui" lang="zh-Hant">推估</span>（估算），抽查补出来的值合不合理。</li>
+</ol>
+<p class="call"><b>自动估算会处理所有未解决的异常。</b>需要人工判断的，请先处理完再点击。</p>
+<h3>修正一段数据</h3>
+<ol>
+<li>点击左侧的异常，图表会移到那段时间并选中。也可以打开<span class="ui" lang="zh-Hant">框選</span>（框选），在图上拖动选取。</li>
+<li>在图表下方选择处理方式。</li>
+<li>选择原因代码，填写备注（至少 3 个字），点击<span class="ui" lang="zh-Hant">確認送出</span>（确认提交）。</li>
+</ol>
+<figure><a href="img/manual/review.webp" target="_blank" rel="noopener"><img src="img/manual/review.webp" width="1800" height="1125" loading="lazy" alt="照明回路的 kW 连续 8 小时停在同一个数字，被标为冻结值。"></a><figcaption>照明回路的 kW 连续 8 小时停在同一个数字，被标为冻结值。</figcaption></figure>
+<figure class=narrow><a href="img/manual/dialog.webp" target="_blank" rel="noopener"><img src="img/manual/dialog.webp" width="1293" height="1446" loading="lazy" alt="提交前要选原因并填写备注，操作人员由登录账号决定。"></a><figcaption>提交前要选原因并填写备注，操作人员由登录账号决定。</figcaption></figure>
+<div class="tw"><table>
+<thead><tr><th>处理方式</th><th>什么时候用</th></tr></thead>
+<tbody>
+<tr><th><span class="ui" lang="zh-Hant">核准原始值</span><br>核准原始值</th><td>系统误判，原始读数其实是对的</td></tr>
+<tr><th><span class="ui" lang="zh-Hant">套用線性內插</span><br>线性插值</th><td>缺 1 小时以内，前后都有正常的值</td></tr>
+<tr><th><span class="ui" lang="zh-Hant">套用同類日平均</span><br>同类日平均</th><td>缺得比较久。用同为工作日或休息日、相同时段的平均值补值，最多参考 5 天</td></tr>
+<tr><th><span class="ui" lang="zh-Hant">依電錶總量分攤</span><br>按电表总量分摊</th><td>kWh 断线。用断线前后的读数差作为总量，补完的合计等于电表读数</td></tr>
+<tr><th><span class="ui" lang="zh-Hant">手動修改數值</span><br>手动修改数值</th><td>已知正确数值，或要乘上系数，例如倍率设错</td></tr>
+</tbody></table></div>
+<figure><a href="img/manual/allocate.webp" target="_blank" rel="noopener"><img src="img/manual/allocate.webp" width="1800" height="1174" loading="lazy" alt="插座回路断线约 4 小时。橙色是按电表总量分摊的估算值，灰色虚线是原始数据。"></a><figcaption>插座回路断线约 4 小时。橙色是按电表总量分摊的估算值，灰色虚线是原始数据。</figcaption></figure>
+<h3>异常类型</h3>
+<div class="tw"><table>
+<thead><tr><th>类型</th><th>系统怎么判断（默认值）</th></tr></thead>
+<tbody>
+<tr><th><span class="ui" lang="zh-Hant">缺值</span><br>缺失值</th><td>应该有读数的时间没有收到</td></tr>
+<tr><th><span class="ui" lang="zh-Hant">負值差分 / 換表</span><br>负值差分／换表</th><td>累计电量比前一条小，常见于换表或归零</td></tr>
+<tr><th><span class="ui" lang="zh-Hant">斷線恢復尖峰</span><br>断线恢复尖峰</th><td>断线后第一条 kW 超过平常的 2.5 倍；kWh 断线后第一条一律标记</td></tr>
+<tr><th><span class="ui" lang="zh-Hant">凍結值</span><br>冻结值</th><td>kW 连续 8 条（2 小时）完全相同，而且不是 0；或电表的 kWh 连续 8 条都没有增加</td></tr>
+<tr><th><span class="ui" lang="zh-Hant">超過額定</span><br>超过额定</th><td>kW 超过额定，或 15 分钟用电量超过额定可能用到的 1.05 倍</td></tr>
+</tbody></table></div>
+<h3>图上的颜色</h3>
+<ul class="legend">
+<li><i style="background:#2563eb"></i>蓝色：正常</li>
+<li><i style="background:#ea580c"></i>橙色：估算</li>
+<li><i style="background:#9333ea"></i>紫色：人工编辑</li>
+<li><i style="background:#dc2626"></i>红色三角形：未解决</li>
+<li><i style="background:#a39a94"></i>灰色虚线：原始数据</li>
+</ul>
+<h3>查看审计历史</h3>
+<p>点击<span class="ui" lang="zh-Hant">查看歷史</span>（查看历史），会列出这个电表每一次变更的人、时间、原因和数值。原始读数和审计记录都不能修改。</p>
+<figure class=narrow><a href="img/manual/history.webp" target="_blank" rel="noopener"><img src="img/manual/history.webp" width="1037" height="1080" loading="lazy" alt="审计历史：每次操作一张卡片，可以展开明细，或回到图上查看。"></a><figcaption>审计历史：每次操作一张卡片，可以展开明细，或回到图上查看。</figcaption></figure>
+</section>
+
+<section id="balance">
+<h2>总分表平衡</h2>
+<p>在<span class="ui" lang="zh-Hant">VEE 覆核</span>左侧切到<span class="ui" lang="zh-Hant">總分錶平衡</span>。系统每天比较总表和分表合计，偏离平常超过 3 个百分点，或分表合计超过总表 2% 以上，就会列出来。</p>
+<figure><a href="img/manual/balance.webp" target="_blank" rel="noopener"><img src="img/manual/balance.webp" width="1800" height="821" loading="lazy" alt="空调箱的倍率设错后，分表合计大于总表。系统指出可能的电表和倍数。"></a><figcaption>空调箱的倍率设错后，分表合计大于总表。系统指出可能的电表和倍数。</figcaption></figure>
+<p>系统指出的电表是推测，请到现场确认，再选一种方式：</p>
+<ul>
+<li><b>读数有错：</b>点击<span class="ui" lang="zh-Hant">看它的曲線</span>（看它的曲线）去修正，改对后这一项会自动消失。</li>
+<li><b>只有这几天特殊：</b>点击<span class="ui" lang="zh-Hant">說明原因</span>（说明原因）。</li>
+<li><b>以后都会这样：</b>点击<span class="ui" lang="zh-Hant">改用新的基準</span>（改用新的基准），例如新增分表或加装太阳能。</li>
+</ul>
+<p>要先在<span class="ui" lang="zh-Hant">設定</span>填好每个电表的上层，才能比对。</p>
+</section>
+
+<section id="late">
+<h2>补传比对</h2>
+<p>晚到的数据按一般方式导入。原本缺失的值会自动补上。与正常或人工编辑过的值不一样时，系统先保留现有的值，等你决定。</p>
+<ol>
+<li>打开<span class="ui" lang="zh-Hant">補傳比對</span>，比较现有的值、补传的值和差异。</li>
+<li>勾选要处理的行，可以逐条、整段或全选。</li>
+<li>填写备注，点击<span class="ui" lang="zh-Hant">保留現有的值</span>（保留现有的值）或<span class="ui" lang="zh-Hant">採用補傳的值</span>（采用补传的值）。</li>
+</ol>
+<figure><a href="img/manual/conflicts.webp" target="_blank" rel="noopener"><img src="img/manual/conflicts.webp" width="1800" height="540" loading="lazy" alt="机房 11/18 的 8 条读数，补传的数字比原本高。"></a><figcaption>机房 11/18 的 8 条读数，补传的数字比原本高。</figcaption></figure>
+<p class="call"><b>kWh 请整段一起决定。</b>更正一条累计电量，会让相邻的两个区间一增一减，分开决定总电量会对不上。</p>
+</section>
+
+<section id="report">
+<h2>月报与导出</h2>
+<ol>
+<li>打开<span class="ui" lang="zh-Hant">月報與匯出</span>，选择月份。</li>
+<li>看标题下方的状态。标示<span class="ui" lang="zh-Hant">暫定</span>（暂定）时，会写出原因，例如还有异常未处理。</li>
+<li>点击<span class="ui" lang="zh-Hant">下載 Excel</span>（下载 Excel），或点击<span class="ui" lang="zh-Hant">列印／存成 PDF</span>（打印／存成 PDF）。</li>
+</ol>
+<figure><a href="img/manual/report.webp" target="_blank" rel="noopener"><img src="img/manual/report.webp" width="1800" height="1058" loading="lazy" alt="2026 年 11 月的月报，数据是模拟的。"></a><figcaption>2026 年 11 月的月报，数据是模拟的。</figcaption></figure>
+<ul>
+<li>用电量分成实测、估算和人工编辑。未处理的异常不计入。</li>
+<li><span class="ui" lang="zh-Hant">與讀數差異</span>（与读数差异）是用电表的月初、月底读数核对。换表的月份无法核对，会写明原因。</li>
+<li>合计只加最上层的电表，分表不会重复计算。</li>
+<li>每个区间以结束时间标示，所以每月 1 日 00:00 的读数属于前一个月。</li>
+</ul>
+<p>页面最下方可以选择日期和电表，导出整理后的 15 分钟 CSV。文件里的 kWh 是每个区间的用电量，不是电表读数。</p>
+</section>
+
+<section id="bill">
+<h2>电费试算</h2>
+<p>月报会为每个总表估计当月电费，列出基本电费、各时段电费和超约附加费，并与另一种时间电价方案比较。</p>
+<figure><a href="img/manual/bill.webp" target="_blank" rel="noopener"><img src="img/manual/bill.webp" width="1800" height="623" loading="lazy" alt="经常契约 330 kW、最高需量 517.4 kW 的例子，超约附加费 88,321 元（新台币）。"></a><figcaption>经常契约 330 kW、最高需量 517.4 kW 的例子，超约附加费 88,321 元（新台币）。</figcaption></figure>
+<p>没有填写台电合同时，系统假设是三段式、合同容量等于当月最高需量，所以看不到超约。</p>
+<p class="call"><b>金额只供参考，不能当作账单。</b>内置单价取自转载台电资料的公开网页，还没有与台电公告原文核对。目前只支持高压用户，并按日历月计算，与台电抄表日不同。</p>
+</section>
+
+<section id="closing">
+<h2>月结锁定</h2>
+<p>月结需要两个人：一人送审，另一人核准。管理员也不能核准自己的送审。</p>
+<ol>
+<li>月份结束后，处理完所有异常和补传数据。</li>
+<li>在月报点击<span class="ui" lang="zh-Hant">送審</span>（送审），再点击<span class="ui" lang="zh-Hant">確認送審</span>（确认送审）。这个月的数据会立即冻结。</li>
+<li>另一位操作员或管理员打开同一个月，点击<span class="ui" lang="zh-Hant">核准並鎖定</span>（核准并锁定），或点击<span class="ui" lang="zh-Hant">退回</span>。</li>
+</ol>
+<figure><a href="img/manual/locked.webp" target="_blank" rel="noopener"><img src="img/manual/locked.webp" width="1800" height="461" loading="lazy" alt="核准后会标示已锁定和版本，并列出送审人与核准人。"></a><figcaption>核准后会标示已锁定和版本，并列出送审人与核准人。</figcaption></figure>
+<ul>
+<li>送审的人或管理员可以在核准前撤回。</li>
+<li>锁定后要修改，由管理员填写原因解锁，改完重新送审。核准过的版本会保留，可以下载。</li>
+<li>锁定后才收到的读数会保存，但不计入这个月。</li>
+<li>总分表不平衡只会提醒，不会阻止送审。</li>
+</ul>
+</section>
+
+<section id="settings">
+<h2>设置</h2>
+<p>每个人都能查看，只有管理员可以修改。</p>
+<ul>
+<li><b><span class="ui" lang="zh-Hant">電錶資料</span>（电表资料）：</b>名称、上层电表、额定 kW。</li>
+<li><b><span class="ui" lang="zh-Hant">各電錶的判斷規則</span>（各电表的判断规则）：</b>调整单个电表的阈值。先点击<span class="ui" lang="zh-Hant">預覽影響</span>（预览影响），看有多少区间会改变，再保存。人工决定过和已月结的数据不会变。</li>
+<li><b><span class="ui" lang="zh-Hant">台電契約</span>（台电合同）：</b>电价方案、合同容量、功率因数和电价调整系数。</li>
+<li><b><span class="ui" lang="zh-Hant">假日行事曆</span>（节假日日历）：</b>导入办公日历表，或单独加入厂休和补班日。修改后不会自动重算已估算的值。</li>
+</ul>
+<figure><a href="img/manual/rules.webp" target="_blank" rel="noopener"><img src="img/manual/rules.webp" width="1800" height="928" loading="lazy" alt="充电桩夜间常停在同一个数字，可以把冻结值条数设为 0，不检查。"></a><figcaption>充电桩夜间常停在同一个数字，可以把冻结值条数设为 0，不检查。</figcaption></figure>
+</section>
+
+<section id="auto">
+<h2>自动导入与通知</h2>
+<p>开启后，文件放进指定文件夹就会自动导入，不必每天手动上传。这项由管理员在<span class="ui" lang="zh-Hant">設定</span>最下方开启。</p>
+<ol>
+<li>先手动导入一次相同格式的文件，让系统记住字段。</li>
+<li>到<span class="ui" lang="zh-Hant">設定</span>的<span class="ui" lang="zh-Hant">自動匯入與通知</span>（自动导入与通知），勾选<span class="ui" lang="zh-Hant">開啟自動匯入</span>（开启自动导入）。界面会显示文件夹位置。</li>
+<li>设置多久没有新数据就通知、发信频率和收件人，点击<span class="ui" lang="zh-Hant">儲存</span>（保存）。</li>
+<li>点击<span class="ui" lang="zh-Hant">寄測試信</span>（发送测试邮件），确认收得到。</li>
+</ol>
+<ul>
+<li>文件约 1 分钟内处理。成功的移到 <code>done</code>，不能导入的移到 <code>failed</code>。</li>
+<li>会通知的情况：导入失败、自动导入后出现新异常、电表太久没有数据，以及恢复。</li>
+<li>手动导入和总分表不平衡不会发邮件。</li>
+<li>发信服务器要由安装系统的人先设置。没有设置时，情况只会列在设置页。</li>
+</ul>
+</section>
+
+<section id="users">
+<h2>用户</h2>
+<p>只有管理员看得到<span class="ui" lang="zh-Hant">使用者</span>标签页。</p>
+<ol>
+<li>填写账号和显示名称，选择角色，点击<span class="ui" lang="zh-Hant">新增使用者</span>（新增用户）。</li>
+<li>把界面上的一次性密码交给本人。密码只会显示这一次。</li>
+</ol>
+<figure><a href="img/manual/users.webp" target="_blank" rel="noopener"><img src="img/manual/users.webp" width="1800" height="405" loading="lazy" alt="用户列表，可以更改角色、重置密码或停用账号。"></a><figcaption>用户列表，可以更改角色、重置密码或停用账号。</figcaption></figure>
+<p>账号只能停用，不能删除，审计记录才不会混淆。停用或重置密码后，对方会立刻被退出登录。要做月结，至少要有两个操作员或管理员账号。</p>
+</section>
+
+<section id="limits">
+<h2>目前的限制</h2>
+<ul>
+<li><b>验证程度：</b>所有功能都只用模拟数据测试过，还没试过真实的电表导出文件。</li>
+<li><b>数据单位：</b>只支持 15 分钟读数，单位是 kWh 和 kW。</li>
+<li><b>电费：</b>单价还没与台电公告原文核对。不支持低压、特高压、表灯（住宅与小型商业用电），以及尖峰时间可变动方案。</li>
+<li><b>邮件：</b>还没用正式的邮件服务测试过。</li>
+<li><b>总分表平衡：</b>如果数据从第一天就有错，只有分表合计大于总表时才抓得到。缓慢的偏移也抓不到。</li>
+<li><b>界面语言：</b>系统界面目前只有繁体中文。</li>
+</ul>
+</section>
+
+<section id="faq">
+<h2>遇到问题时</h2>
+<dl>
+<dt>按钮不能点击，或看不到某个标签页</dt><dd>先看右上角自己的角色。<span class="ui" lang="zh-Hant">檢視</span>（查看）角色不能修改数据，<span class="ui" lang="zh-Hant">使用者</span>（用户）只有管理员看得到。</dd>
+<dt>不能送审</dt><dd>月结区块会列出原因：月份还没结束、有异常未处理，或有补传数据未比对。</dd>
+<dt>不能修改某个月的数据</dt><dd>那个月已经送审或锁定。审核中要先撤回或退回，已锁定要由管理员解锁。</dd>
+<dt>总分表平衡显示无法比对</dt><dd>到<span class="ui" lang="zh-Hant">設定</span>的<span class="ui" lang="zh-Hant">電錶資料</span>选出总表，并为每个分表选择上层电表。</dd>
+<dt>重复导入同一个文件会怎样</dt><dd>相同的读数会略过，不会重复计算。</dd>
+<dt><span class="ui" lang="zh-Hant">重置 Mock 資料</span>（重置模拟数据）可以点击吗</dt><dd>已经导入自己的数据时不要点击。它会永久删除导入的数据、修改和审计记录，无法恢复。只有管理员看得到这个按钮。</dd>
+<dt>怎么安装或更新系统</dt><dd>步骤在 GitHub 的<a href="https://github.com/geeksajen/EMS-VEE-POC#本機啟動">安装说明</a>（繁体中文）。</dd>
+</dl>
+</section>
+</main>
+</div>
+</div>
+<footer>© 2026 VEElab　公司名称为暂定的示例内容。</footer>
+<script src="manual.js"></script>
+</body>
+</html>

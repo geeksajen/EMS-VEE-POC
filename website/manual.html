@@ -8,68 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#0b0b0b,#f4efec);--mute:light-dark(#55504c,#b3a8a2);--soft:light-dark(#f4f1ee,#1c1512);--line:light-dark(#e3ddd8,#3a2d27);--acc:#ff4a1c;--link:light-dark(#b32c08,#ff8a68)}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:80px;scroll-behavior:smooth}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Instrument Sans","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Sofia Sans Condensed","Noto Sans TC",system-ui,sans-serif;font-weight:800;line-height:1.15;margin:0}
-h1{font-size:clamp(34px,5vw,52px)}
-h2{font-size:clamp(26px,3vw,34px)}
-h3{font-size:19px;font-weight:700;line-height:1.4;margin:36px 0 0}
-p,ul,ol,dl,pre,.tw,figure{margin:16px 0 0}
-main p,main li,main dd,figcaption{max-width:44em}
-a{color:var(--link);text-underline-offset:3px}
-:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px)}
-.logo{display:flex;align-items:center;gap:10px;min-height:44px;font:800 24px "Sofia Sans Condensed",sans-serif;text-decoration:none;color:inherit}
-.logo svg{width:30px;height:30px}
-.back{margin-left:auto;font-weight:600;font-size:15px;color:inherit;text-decoration:none;padding:10px 0}
-.back:hover{color:var(--link)}
-.page{max-width:1240px;margin:0 auto;padding:clamp(28px,4vw,56px) max(5vw,16px) 80px}
-@media(min-width:1340px){.page{padding-left:0;padding-right:0}}
-.intro{color:var(--mute);font-size:17px;max-width:44em}
-.cols{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(28px,5vw,72px);margin-top:40px}
-.toc{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:15px}
-.toc summary{font-weight:700;cursor:pointer;padding:8px 0}
-.toc ul{list-style:none;margin:0;padding:0}
-.toc a{display:block;padding:5px 12px;border-left:2px solid var(--line);color:var(--mute);text-decoration:none}
-.toc a:hover{color:var(--ink)}
-.toc a[aria-current]{border-color:var(--acc);color:var(--ink);font-weight:600}
-main section+section{margin-top:64px;padding-top:40px;border-top:1px solid var(--line)}
-ol,ul{padding-left:1.5em}
-li+li{margin-top:6px}
-li::marker{color:var(--mute);font-weight:600}
-.call{background:var(--soft);border-radius:10px;padding:14px 18px}
-code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
-code{background:var(--soft);border-radius:4px;padding:2px 5px}
-pre{background:var(--soft);border-radius:10px;padding:14px 18px;overflow-x:auto;line-height:1.6}
-.tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.6}
-th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
-thead th{color:var(--mute);font-size:14px;font-weight:600;border-bottom-color:var(--mute)}
-tbody th{font-weight:600;min-width:7.5em}
-.yes td,.yes thead th+th{white-space:nowrap}
-.yes .no{color:var(--mute)}
-figure{margin-top:24px}
-figure a{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-figure.narrow{max-width:520px}
-img{display:block;width:100%;height:auto}
-figcaption{color:var(--mute);font-size:14px;margin-top:8px}
-.legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px 24px}
-.legend li{margin:0}
-.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px}
-dt{font-weight:700;margin-top:20px}
-dd{margin:4px 0 0}
-footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);font-size:14px;color:var(--mute)}
-@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:24px}.toc{position:static;max-height:none;border-block:1px solid var(--line)}.toc a{padding-block:9px}.toc ul{padding-bottom:12px}}
-@media print{header,.toc,.back{display:none}.cols{display:block}:root{color-scheme:light}figure,tr,.call{break-inside:avoid}h2,h3{break-after:avoid}figure a{max-width:560px}}
-</style>
+<link rel="alternate" hreflang="zh-Hant" href="manual.html">
+<link rel="alternate" hreflang="zh-Hans" href="manual-cn.html">
+<link rel="alternate" hreflang="en" href="manual-en.html">
+<link rel="stylesheet" href="manual.css">
 </head>
 <body>
 <header>
   <a class="logo" href="./"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="#ff4a1c"/><path d="M5 19 L10 19 L13 9 L17 22 L20 14 L25 14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>VEElab</a>
+  <nav class="lang" aria-label="Language"><a href="manual.html" hreflang="zh-Hant" lang="zh-Hant" data-l="tw" aria-label="繁體中文" aria-current=page>繁</a><a href="manual-cn.html" hreflang="zh-Hans" lang="zh-Hans" data-l="cn" aria-label="简体中文">简</a><a href="manual-en.html" hreflang="en" lang="en" data-l="en" aria-label="English">EN</a></nav>
   <a class="back" href="./">回官網首頁</a>
 </header>
 <div class="page">
@@ -329,7 +276,7 @@ footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);font-size:14p
 <li><b>電費：</b>單價還沒和台電公告原文核對。不支援低壓、特高壓、表燈，以及尖峰時間可變動方案。</li>
 <li><b>寄信：</b>還沒用正式的郵件服務測試過。</li>
 <li><b>總分錶平衡：</b>如果資料從第一天就有錯，只有分錶加總大於總錶時才抓得到。緩慢的偏移也抓不到。</li>
-<li><b>介面語言：</b>系統畫面和這份手冊目前只有繁體中文。</li>
+<li><b>介面語言：</b>系統畫面目前只有繁體中文。這份手冊另有简中與英文版。</li>
 </ul>
 </section>
 
@@ -349,22 +296,6 @@ footer{border-top:1px solid var(--line);padding:24px max(5vw,16px);font-size:14p
 </div>
 </div>
 <footer>© 2026 VEElab　公司名稱為暫定的示範內容。</footer>
-<script>
-{
-const box = document.querySelector(".toc details");
-if (matchMedia("(max-width:860px)").matches) box.open = false;
-addEventListener("beforeprint", () => document.querySelectorAll("img[loading]").forEach((i) => { i.loading = "eager"; }));
-const links = [...document.querySelectorAll(".toc a")];
-const parts = links.map((a) => document.querySelector(a.getAttribute("href")));
-const mark = () => {
-  let n = 0;
-  parts.forEach((s, i) => { if (s.getBoundingClientRect().top < 140) n = i; });
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) n = parts.length - 1;
-  links.forEach((a, i) => (i === n ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
-};
-addEventListener("scroll", mark, { passive: true });
-mark();
-}
-</script>
+<script src="manual.js"></script>
 </body>
 </html>
