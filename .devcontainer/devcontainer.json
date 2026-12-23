@@ -1,0 +1,16 @@
+// GitHub Codespaces: the whole product to try out, see deploy/README.md
+{
+  "name": "EMS VEE",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false }
+  },
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "postAttachCommand": "bash .devcontainer/start.sh info",
+  "waitFor": "postStartCommand",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "EMS VEE", "onAutoForward": "openBrowser" }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}

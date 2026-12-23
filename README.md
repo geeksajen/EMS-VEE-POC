@@ -358,7 +358,7 @@ EMS_TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost/ems_test python -
 
 ## 部署（Docker + PostgreSQL）
 
-本機開發使用 SQLite。要給別人試用時，用 `docker compose up -d --build` 啟動 PostgreSQL、後端與前端（含自動 HTTPS），步驟、備份與還原見 [deploy/README.md](deploy/README.md)。
+本機開發使用 SQLite。要給別人試用時，用 `docker compose up -d --build` 啟動 PostgreSQL、後端與前端（含自動 HTTPS），步驟、備份與還原見 [deploy/README.md](deploy/README.md)。沒有主機也沒有網域時，同一份說明裡有一行指令放上 Google Cloud 的做法。
 
 ### 修改資料表結構
 
