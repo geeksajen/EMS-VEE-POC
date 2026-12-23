@@ -288,7 +288,7 @@ POC 的後台介面與網站共用同一套視覺：Sofia Sans Condensed + Instr
 
 ## 技術 Wiki
 
-[GitHub Wiki](https://github.com/geeksajen/EMS-VEE-POC/wiki) 說明資料清洗的原理與程式架構，原始檔在 [wiki/](wiki/Home.md)。Wiki 不會自動更新：修改 `wiki/` 後，要依 [wiki/Home.md](wiki/Home.md#如何發布到-github-wiki) 最後一節發布。
+[GitHub Wiki](https://github.com/geeksajen/EMS-VEE-POC/wiki) 說明資料清洗的原理與程式架構，原始檔在 [wiki/](wiki/Home.md)。修改 `wiki/` 並推上 `main` 後，GitHub Actions（[.github/workflows/wiki.yml](.github/workflows/wiki.yml)）會自動發布到 GitHub Wiki。請不要直接在 GitHub Wiki 上修改，下次發布時會被覆蓋。詳見 [wiki/Home.md](wiki/Home.md#如何發布到-github-wiki)。
 
 ## 專案結構
 

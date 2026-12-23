@@ -187,17 +187,13 @@ flowchart LR
 
 ## 如何發布到 GitHub Wiki
 
-GitHub Wiki 本身是一個獨立的 Git repository（`<repo>.wiki.git`）。第一次使用前，需先在 repo 的 **Settings → General → Features** 勾選 **Wikis**，並在 **Wiki** 分頁建立任一頁面以初始化。
+修改 `wiki/` 並推上 `main` 後，GitHub Actions（[wiki.yml](https://github.com/geeksajen/EMS-VEE-POC/blob/main/.github/workflows/wiki.yml)）會自動發布，也可以在 repo 的 **Actions** 分頁手動執行 **Publish wiki to GitHub Wiki**。
 
-本資料夾的頁面之間使用**相對 `.md` 連結**，在 VS Code 預覽與 GitHub repo 瀏覽時都能直接跳轉。但 **GitHub Wiki 會把 `.md` 結尾的連結導向原始 Markdown 檔（raw.githubusercontent.com），而不是渲染後的頁面**（2026-12-19 實測），所以同步到 Wiki 時，必須把 Wiki 那份的內部連結改成不帶副檔名：
+- **只修改 `wiki/`。** 直接在 GitHub Wiki 上修改同名頁面，下次發布時會被覆蓋。
+- **刪除或改名的頁面**不會自動從 GitHub Wiki 移除，要在 Wiki 上手動刪除。
+- GitHub Wiki 是獨立的 Git repository（`<repo>.wiki.git`）。換到新的 repo 時，要先在 **Settings → General → Features** 勾選 **Wikis**，並在 **Wiki** 分頁建立任一頁面。
 
-```bash
-git clone git@github.com:geeksajen/EMS-VEE-POC.wiki.git
-cp wiki/*.md EMS-VEE-POC.wiki/
-cd EMS-VEE-POC.wiki
-sed -i -E 's/\]\(((Home|0[1-9]-[A-Za-z-]+))\.md(#[^)]*)?\)/](\1\3)/g' *.md   # 內部連結去掉 .md
-git add . && git commit -m "Sync wiki from main repo" && git push
-```
+本資料夾的頁面之間使用**相對 `.md` 連結**，在 VS Code 預覽與 GitHub repo 瀏覽時都能直接跳轉。但 **GitHub Wiki 會把 `.md` 結尾的連結導向原始 Markdown 檔（raw.githubusercontent.com），而不是渲染後的頁面**（2026-12-19 實測），所以發布流程會把 Wiki 那份的內部連結改成不帶副檔名。
 
 原始碼連結使用指向 `main` 分支的完整 GitHub URL，不受上述轉換影響，在 Wiki 中也能直接開啟。
 

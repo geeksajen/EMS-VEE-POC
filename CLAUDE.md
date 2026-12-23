@@ -18,5 +18,5 @@ Rules:
 - Retake affected screenshots in `docs/screenshots/`, `website/img/`, and `website/img/manual/` when the UI visibly changes.
 - Keep each document in its existing language and style.
 - Commit the documentation together with the code. Pushing `website/` to `main` deploys the website automatically.
-- The published GitHub Wiki is a separate repository and does not update automatically. After changing `wiki/`, publish it by following the last section of `wiki/Home.md`, which includes the required `.md` link conversion. If you cannot push to it, say so.
+- Pushing `wiki/` to `main` publishes the GitHub Wiki automatically (`.github/workflows/wiki.yml`). Edit only `wiki/`, never the GitHub Wiki itself: the next publish overwrites online edits. Pages deleted or renamed in `wiki/` must be removed from the GitHub Wiki by hand. After pushing, check that the workflow run succeeded.
 - When finishing a task, state which documents were updated, and which needed no change and why.
