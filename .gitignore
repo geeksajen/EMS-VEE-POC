@@ -10,6 +10,9 @@ backend/data/inbox/
 node_modules/
 dist/
 
+# Online demo, built by .github/workflows/pages.yml
+/website/demo/
+
 # OS / editor
 .DS_Store
 Thumbs.db

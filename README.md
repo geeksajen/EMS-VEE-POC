@@ -6,6 +6,8 @@
 
 **官方網站**：https://geeksajen.github.io/EMS-VEE-POC/ （繁中 / 简中 / English）
 
+**線上示範**：https://geeksajen.github.io/EMS-VEE-POC/demo/ （模擬資料，不必登入；不能上傳檔案，修改也不會保存）
+
 ## 畫面截圖
 
 ### 覆核總覽
@@ -282,7 +284,14 @@ meter_id,name,max_rated_kw,parent_meter_id,is_main_meter,register_max
 
 **使用手冊**：https://geeksajen.github.io/EMS-VEE-POC/manual.html ，有繁中、简中、English 三種語言，原始檔是 [manual.html](website/manual.html)、[manual-cn.html](website/manual-cn.html)、[manual-en.html](website/manual-en.html)，共用 `manual.css` 與 `manual.js`，截圖在 `website/img/manual/`。畫面或操作步驟有變動時，三種語言要一起更新。
 
-修改 `website/` 並推上 `main` 後，GitHub Actions（[.github/workflows/pages.yml](.github/workflows/pages.yml)）會自動重新部署到 GitHub Pages。
+**線上示範**：https://geeksajen.github.io/EMS-VEE-POC/demo/ 是同一套前端，但不連後端：
+
+- [backend/demo_snapshot.py](backend/demo_snapshot.py) 用模擬資料走一次月結流程（11 月已鎖定，12 月處理到一半），把 API 的回應存成檔案；[frontend/src/demo.ts](frontend/src/demo.ts) 改讀這些檔案。日期固定在 2026 年 12 月 15 日，每次產生的內容都相同。
+- 可以瀏覽所有分頁、用模擬資料體檢、下載月報 Excel。上傳、修改和其他下載會顯示這是示範版。
+- `website/demo/` 由 GitHub Actions 產生，不提交到 git。**新增或修改前端會用到的查詢 API 時，要一起加進 `demo_snapshot.py`**，否則示範版讀不到。
+- 示範程式只在 `--mode demo` 時編進去，正式版不受影響。
+
+修改 `website/`、`frontend/` 或 `backend/` 並推上 `main` 後，GitHub Actions（[.github/workflows/pages.yml](.github/workflows/pages.yml)）會自動重新產生示範並部署到 GitHub Pages。
 
 POC 的後台介面與網站共用同一套視覺：Sofia Sans Condensed + Instrument Sans 字體、暖白 / 墨黑 / 深咖啡黑底色、朱紅 `#ff4a1c` 品牌色。圖表的資料狀態色（藍 / 橘 / 紫 / 紅）維持不變。
 
@@ -298,6 +307,7 @@ ems-vee-poc/
 │   ├── requirements.txt
 │   ├── seed_data.py              Mock 資料產生器（3 顆電錶 × 7 天 × 15 分鐘 + 埋入異常）
 │   ├── manage_users.py           列出帳號、重設密碼
+│   ├── demo_snapshot.py          產生官網線上示範的資料
 │   ├── schema_postgres.sql       核心資料表的 TimescaleDB 設計參考（不會被執行）
 │   ├── migrations/               資料庫結構的升級檔（Alembic）
 │   ├── app/
@@ -333,9 +343,10 @@ ems-vee-poc/
 ├── frontend/                     React + TypeScript + Vite + Tailwind v4 + ECharts
 │   └── src/
 │       ├── App.tsx               分頁與 VEE 覆核
+│       ├── demo.ts DemoFrame.tsx 官網線上示範（只在 demo 模式使用）
 │       ├── components/           異常佇列、時序圖、編輯、稽核、總分錶平衡、補傳比對
 │       └── setup/ health/ report/ settings/ auth/   其他分頁
-├── website/                      官方網站與使用手冊
+├── website/                      官方網站、使用手冊與線上示範
 ├── wiki/                         技術 Wiki 的原始檔
 ├── docs/screenshots/             README 的截圖
 ├── deploy/                       部署、備份與還原
@@ -376,6 +387,11 @@ python manage_users.py reset-password admin
 
 # (backend/) 測試
 python -m unittest discover -s tests -v
+
+# 在本機產生線上示範，再用 http://localhost:8080/demo/ 開啟
+cd frontend; npm run build:demo
+cd ../backend; pip install -r requirements-demo.txt; python demo_snapshot.py ../website/demo/data
+python -m http.server 8080 -d ../website
 
 # (backend/) 在 PostgreSQL 上跑同一套測試（會清空該資料庫，請用專用的測試資料庫）
 EMS_TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost/ems_test python -m unittest discover -s tests

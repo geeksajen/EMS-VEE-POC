@@ -1,0 +1,4 @@
+# Only for demo_snapshot.py, which builds the data of the online demo.
+-r requirements.txt
+httpx>=0.27,<1
+time-machine>=2.14,<4

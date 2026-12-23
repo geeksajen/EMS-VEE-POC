@@ -79,7 +79,7 @@ nav.links a:hover{color:var(--acc)}
 .stage dd{margin:2px 0 0;color:var(--mute)}
 .stage a{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .stage img{display:block;width:100%;height:auto}
-.more{margin-top:clamp(32px,4vw,52px)}
+.more{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
 .status{margin-top:clamp(32px,4vw,52px);border-top:1px solid var(--mute);padding-top:16px;color:var(--mute);max-width:80ch}
 @media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
 
@@ -149,6 +149,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;f
       <p class="lead" data-t="hp">我們為能源管理系統（EMS）提供電錶資料的驗證、推估與編輯（VEE）服務：找出斷線、換表、凍結值與倍率錯誤，以可追溯的方式補值，讓能源基線與績效指標建立在可信的資料上。</p>
       <div class="acts">
         <a class="btn main" href="#contact" data-t="cta1">預約資料體檢</a>
+        <a class="btn" href="demo/" data-t="cta3">打開線上示範</a>
         <a class="btn" href="#process" data-t="cta2">看看怎麼運作</a>
       </div>
     </div>
@@ -189,7 +190,8 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;f
     <h2 data-t="fh">從匯入到月結，都在同一個後台</h2>
     <p class="lead" data-t="fp"></p>
     <div class="stages" id="stages"></div>
-    <p class="more"><a class="btn man" href="manual.html" data-t="fm">閱讀使用手冊</a></p>
+    <p class="lead" style="margin-top:clamp(32px,4vw,52px)" data-t="dp"></p>
+    <p class="more"><a class="btn main" href="demo/" data-t="cta3">打開線上示範</a><a class="btn man" href="manual.html" data-t="fm">閱讀使用手冊</a></p>
     <p class="status" data-t="fn"></p>
   </div>
 </section>
@@ -246,7 +248,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;f
 {
 const T = {
 tw: {
-  nav7:"使用手冊",fm:"閱讀使用手冊",nav6:"平台功能",fh:"從匯入到月結，都在同一個後台",
+  nav7:"使用手冊",fm:"閱讀使用手冊",cta3:"打開線上示範",dp:"線上示範用模擬資料呈現實際的系統畫面，不必登入就能瀏覽異常覆核、總分錶平衡、月報和電費試算。示範版不能上傳檔案，修改也不會保存，建議用電腦開啟。",nav6:"平台功能",fh:"從匯入到月結，都在同一個後台",
   fp:"2026 年 12 月更新：讀值檔放進來之後，修正、核對、出月報到鎖定，每一步都有對應的功能。",
   fn:"平台仍在開發中，目前只以模擬資料測試，畫面中的電錶與數字都不是真實客戶資料。電費試算的單價尚未與台電公告原文核對，寄信通知也還沒有用正式的郵件服務測試過。",
   stages:[
@@ -310,7 +312,7 @@ tw: {
     ["總量優先於形狀","能從累積讀數確定的總用電量，清洗後不會改變。"]]
 },
 cn: {
-  nav7:"使用手册",fm:"阅读使用手册",nav6:"平台功能",fh:"从导入到月结，都在同一个后台",
+  nav7:"使用手册",fm:"阅读使用手册",cta3:"打开在线演示",dp:"在线演示用模拟数据呈现实际的系统界面，无需登录即可浏览异常审核、总分表平衡、月报和电费试算。演示版不能上传文件，修改也不会保存，建议用电脑打开。",nav6:"平台功能",fh:"从导入到月结，都在同一个后台",
   fp:"2026 年 12 月更新：读数文件放进来之后，修正、核对、出月报到锁定，每一步都有对应的功能。",
   fn:"平台仍在开发中，目前只用模拟数据测试，画面中的电表与数字都不是真实客户数据，界面目前为繁体中文。电费试算的单价尚未与台电公告原文核对，邮件通知也还没有用正式的邮件服务测试过。",
   stages:[
@@ -374,7 +376,7 @@ cn: {
     ["总量优先于曲线","能从累计读数确定的总用电量，清洗后不会改变。"]]
 },
 en: {
-  nav7:"Manual",fm:"Read the user manual",nav6:"Platform",fh:"From import to month-end close in one console",
+  nav7:"Manual",fm:"Read the user manual",cta3:"Open the online demo",dp:"The online demo shows the real console with simulated data. Without signing in, you can browse anomaly review, main and sub-meter balance, monthly reports and the bill estimate. Uploads are off and changes are not saved. It works best on a computer.",nav6:"Platform",fh:"From import to month-end close in one console",
   fp:"Updated December 2026: once a readings file is in, there is a tool for each step, from correcting and cross-checking to reporting and locking the month.",
   fn:"The platform is still in development and has only been tested with simulated data. No meter or figure shown here belongs to a real customer, and the interface is currently in Traditional Chinese. Tariff rates have not yet been checked against the original Taipower notice, and email alerts have not been tested with a live mail service.",
   stages:[
